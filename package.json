@@ -1,0 +1,40 @@
+{
+    "name": "play-osu-lazer-mm-engine",
+    "version": "1.0.0",
+    "private": true,
+    "license": "AGPL-3.0-only",
+    "type": "module",
+    "packageManager": "pnpm@10.34.5",
+    "engines": {
+        "node": ">=24"
+    },
+    "scripts": {
+        "dry-run": "tsx examples/dry-run.ts",
+        "test": "vitest run",
+        "test:watch": "vitest",
+        "lint": "eslint .",
+        "lint:fix": "eslint . --fix",
+        "lint:ts": "pnpm -r --if-present lint:ts",
+        "lint:ci": "pnpm prettier:ci && pnpm lint && pnpm lint:ts",
+        "prettier:fix": "prettier --write \"**/*.{js,mjs,ts,tsx,css}\"",
+        "prettier:ci": "prettier --check \"**/*.{js,mjs,ts,tsx,css}\""
+    },
+    "devDependencies": {
+        "@lazer-mm/domain": "workspace:*",
+        "@lazer-mm/lazer-referee": "workspace:*",
+        "@eslint/js": "~9.39.5",
+        "@trivago/prettier-plugin-sort-imports": "^6.0.2",
+        "@types/node": "^24.19.0",
+        "eslint": "~9.39.5",
+        "eslint-plugin-better-max-params": "^1.0.0",
+        "eslint-plugin-security": "^4.1.0",
+        "eslint-plugin-sonarjs": "^4.2.2",
+        "eslint-plugin-unicorn": "~64.0.0",
+        "globals": "^17.12.0",
+        "prettier": "^3.9.9",
+        "tsx": "^4.23.15",
+        "typescript": "~6.0.3",
+        "typescript-eslint": "^8.71.0",
+        "vitest": "^5.0.5"
+    }
+}

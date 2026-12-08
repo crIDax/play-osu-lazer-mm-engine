@@ -1,0 +1,28 @@
+{
+    "name": "@lazer-mm/lazer-referee",
+    "version": "0.0.0",
+    "private": true,
+    "type": "module",
+    "exports": {
+        ".": "./src/index.ts",
+        "./clock": "./src/clock/index.ts",
+        "./diagnostics": "./src/diagnostics/index.ts",
+        "./lazer": "./src/lazer/index.ts",
+        "./osu": "./src/osu/index.ts",
+        "./pacer": "./src/pacer/index.ts",
+        "./testing": "./src/testing/index.ts"
+    },
+    "scripts": {
+        "lint:ts": "tsc --noEmit",
+        "test": "vitest run"
+    },
+    "dependencies": {
+        "@lazer-mm/domain": "workspace:*",
+        "@microsoft/signalr": "10.0.11",
+        "ws": "8.23.0",
+        "zod": "^4.6.5"
+    },
+    "devDependencies": {
+        "@types/ws": "8.18.2"
+    }
+}

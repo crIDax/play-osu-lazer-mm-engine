@@ -1,0 +1,10 @@
+node_modules/
+.local/
+dist/
+coverage/
+*.log
+*.tsbuildinfo
+.pnpm-store/
+.env
+.env.*
+!.env.example

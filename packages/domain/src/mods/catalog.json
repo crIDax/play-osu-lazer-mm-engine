@@ -1,0 +1,3793 @@
+[
+  {
+    "ruleset": 0,
+    "mods": [
+      {
+        "acronym": "EZ",
+        "name": "Easy",
+        "description": "Larger circles, more forgiving HP drain, less accuracy required, and extra lives!",
+        "freemod": true,
+        "incompatible": [
+          "HR",
+          "AC",
+          "DA"
+        ],
+        "settings": [
+          {
+            "acronym": "EZ",
+            "rulesetId": 0,
+            "name": "retries",
+            "type": "number",
+            "label": "Extra Lives",
+            "description": "Number of extra lives",
+            "nullable": false,
+            "defaultValue": 2,
+            "minValue": 0,
+            "maxValue": 10,
+            "step": 1,
+            "control": "slider",
+            "wireType": "int32"
+          }
+        ]
+      },
+      {
+        "acronym": "NF",
+        "name": "No Fail",
+        "description": "You can't fail, no matter what.",
+        "freemod": true,
+        "incompatible": [
+          "SD",
+          "PF",
+          "AC",
+          "CN"
+        ],
+        "settings": []
+      },
+      {
+        "acronym": "HT",
+        "name": "Half Time",
+        "description": "Less zoom...",
+        "freemod": false,
+        "incompatible": [
+          "HT",
+          "DC",
+          "DT",
+          "NC",
+          "WU",
+          "WD",
+          "AS"
+        ],
+        "settings": [
+          {
+            "acronym": "HT",
+            "rulesetId": 0,
+            "name": "speed_change",
+            "type": "number",
+            "label": "Speed decrease",
+            "description": "The actual decrease to apply",
+            "nullable": false,
+            "defaultValue": 0.75,
+            "minValue": 0.5,
+            "maxValue": 0.99,
+            "step": 0.01,
+            "control": "slider",
+            "wireType": "double"
+          },
+          {
+            "acronym": "HT",
+            "rulesetId": 0,
+            "name": "adjust_pitch",
+            "type": "boolean",
+            "label": "Adjust pitch",
+            "description": "Should pitch be adjusted with speed",
+            "nullable": false,
+            "defaultValue": false,
+            "control": "checkbox"
+          }
+        ]
+      },
+      {
+        "acronym": "DC",
+        "name": "Daycore",
+        "description": "Whoaaaaa...",
+        "freemod": false,
+        "incompatible": [
+          "HT",
+          "DC",
+          "DT",
+          "NC",
+          "WU",
+          "WD",
+          "AS"
+        ],
+        "settings": [
+          {
+            "acronym": "DC",
+            "rulesetId": 0,
+            "name": "speed_change",
+            "type": "number",
+            "label": "Speed decrease",
+            "description": "The actual decrease to apply",
+            "nullable": false,
+            "defaultValue": 0.75,
+            "minValue": 0.5,
+            "maxValue": 0.99,
+            "step": 0.01,
+            "control": "slider",
+            "wireType": "double"
+          }
+        ]
+      },
+      {
+        "acronym": "HR",
+        "name": "Hard Rock",
+        "description": "Everything just got a bit harder...",
+        "freemod": true,
+        "incompatible": [
+          "EZ",
+          "DA",
+          "MR"
+        ],
+        "settings": []
+      },
+      {
+        "acronym": "SD",
+        "name": "Sudden Death",
+        "description": "Miss and fail.",
+        "freemod": true,
+        "incompatible": [
+          "NF",
+          "PF",
+          "TP",
+          "CN"
+        ],
+        "settings": [
+          {
+            "acronym": "SD",
+            "rulesetId": 0,
+            "name": "fail_on_slider_tail",
+            "type": "boolean",
+            "label": "Also fail when missing a slider tail",
+            "description": "",
+            "nullable": false,
+            "defaultValue": false,
+            "control": "checkbox"
+          },
+          {
+            "acronym": "SD",
+            "rulesetId": 0,
+            "name": "restart",
+            "type": "boolean",
+            "label": "Restart on fail",
+            "description": "Automatically restarts when failed.",
+            "nullable": false,
+            "defaultValue": false,
+            "control": "checkbox"
+          }
+        ]
+      },
+      {
+        "acronym": "PF",
+        "name": "Perfect",
+        "description": "SS or quit.",
+        "freemod": true,
+        "incompatible": [
+          "NF",
+          "SD",
+          "AC",
+          "CN"
+        ],
+        "settings": [
+          {
+            "acronym": "PF",
+            "rulesetId": 0,
+            "name": "restart",
+            "type": "boolean",
+            "label": "Restart on fail",
+            "description": "Automatically restarts when failed.",
+            "nullable": false,
+            "defaultValue": true,
+            "control": "checkbox"
+          }
+        ]
+      },
+      {
+        "acronym": "DT",
+        "name": "Double Time",
+        "description": "Zoooooooooom...",
+        "freemod": false,
+        "incompatible": [
+          "HT",
+          "DC",
+          "DT",
+          "NC",
+          "WU",
+          "WD",
+          "AS"
+        ],
+        "settings": [
+          {
+            "acronym": "DT",
+            "rulesetId": 0,
+            "name": "speed_change",
+            "type": "number",
+            "label": "Speed increase",
+            "description": "The actual increase to apply",
+            "nullable": false,
+            "defaultValue": 1.5,
+            "minValue": 1.01,
+            "maxValue": 2,
+            "step": 0.01,
+            "control": "slider",
+            "wireType": "double"
+          },
+          {
+            "acronym": "DT",
+            "rulesetId": 0,
+            "name": "adjust_pitch",
+            "type": "boolean",
+            "label": "Adjust pitch",
+            "description": "Should pitch be adjusted with speed",
+            "nullable": false,
+            "defaultValue": false,
+            "control": "checkbox"
+          }
+        ]
+      },
+      {
+        "acronym": "NC",
+        "name": "Nightcore",
+        "description": "Uguuuuuuuu...",
+        "freemod": false,
+        "incompatible": [
+          "HT",
+          "DC",
+          "DT",
+          "NC",
+          "WU",
+          "WD",
+          "AS"
+        ],
+        "settings": [
+          {
+            "acronym": "NC",
+            "rulesetId": 0,
+            "name": "speed_change",
+            "type": "number",
+            "label": "Speed increase",
+            "description": "The actual increase to apply",
+            "nullable": false,
+            "defaultValue": 1.5,
+            "minValue": 1.01,
+            "maxValue": 2,
+            "step": 0.01,
+            "control": "slider",
+            "wireType": "double"
+          }
+        ]
+      },
+      {
+        "acronym": "HD",
+        "name": "Hidden",
+        "description": "Play with no approach circles and fading circles/sliders.",
+        "freemod": true,
+        "incompatible": [
+          "TC",
+          "SI",
+          "AD",
+          "FR",
+          "DP"
+        ],
+        "settings": [
+          {
+            "acronym": "HD",
+            "rulesetId": 0,
+            "name": "only_fade_approach_circles",
+            "type": "boolean",
+            "label": "Only fade approach circles",
+            "description": "The main object body will not fade when enabled.",
+            "nullable": false,
+            "defaultValue": false,
+            "control": "checkbox"
+          }
+        ]
+      },
+      {
+        "acronym": "TC",
+        "name": "Traceable",
+        "description": "Put your faith in the approach circles...",
+        "freemod": true,
+        "incompatible": [
+          "HD",
+          "TP",
+          "SI",
+          "GR",
+          "DF",
+          "DP"
+        ],
+        "settings": []
+      },
+      {
+        "acronym": "FL",
+        "name": "Flashlight",
+        "description": "Restricted view area.",
+        "freemod": true,
+        "incompatible": [
+          "BL",
+          "BM"
+        ],
+        "settings": [
+          {
+            "acronym": "FL",
+            "rulesetId": 0,
+            "name": "follow_delay",
+            "type": "number",
+            "label": "Follow delay",
+            "description": "Milliseconds until the flashlight reaches the cursor",
+            "nullable": false,
+            "defaultValue": 120,
+            "minValue": 120,
+            "maxValue": 1200,
+            "step": 120,
+            "control": "slider",
+            "wireType": "double"
+          },
+          {
+            "acronym": "FL",
+            "rulesetId": 0,
+            "name": "size_multiplier",
+            "type": "number",
+            "label": "Flashlight size",
+            "description": "Multiplier applied to the default flashlight size.",
+            "nullable": false,
+            "defaultValue": 1,
+            "minValue": 0.5,
+            "maxValue": 2,
+            "step": 0.1,
+            "control": "slider",
+            "wireType": "float32"
+          },
+          {
+            "acronym": "FL",
+            "rulesetId": 0,
+            "name": "combo_based_size",
+            "type": "boolean",
+            "label": "Change size based on combo",
+            "description": "Decrease the flashlight size as combo increases.",
+            "nullable": false,
+            "defaultValue": true,
+            "control": "checkbox"
+          }
+        ]
+      },
+      {
+        "acronym": "BL",
+        "name": "Blinds",
+        "description": "Play with blinds on your screen.",
+        "freemod": true,
+        "incompatible": [
+          "FL"
+        ],
+        "settings": []
+      },
+      {
+        "acronym": "ST",
+        "name": "Strict Tracking",
+        "description": "Once you start a slider, follow precisely or get a miss.",
+        "freemod": true,
+        "incompatible": [
+          "TP",
+          "CL"
+        ],
+        "settings": []
+      },
+      {
+        "acronym": "AC",
+        "name": "Accuracy Challenge",
+        "description": "Fail if your accuracy drops too low!",
+        "freemod": true,
+        "incompatible": [
+          "EZ",
+          "NF",
+          "PF",
+          "CN"
+        ],
+        "settings": [
+          {
+            "acronym": "AC",
+            "rulesetId": 0,
+            "name": "minimum_accuracy",
+            "type": "number",
+            "label": "Minimum accuracy",
+            "description": "Trigger a failure if your accuracy goes below this value.",
+            "nullable": false,
+            "defaultValue": 0.9,
+            "minValue": 0.6,
+            "maxValue": 0.999,
+            "step": 0.001,
+            "control": "slider",
+            "wireType": "double"
+          },
+          {
+            "acronym": "AC",
+            "rulesetId": 0,
+            "name": "accuracy_judge_mode",
+            "type": "string",
+            "label": "Accuracy mode",
+            "description": "The mode of accuracy that will trigger failure.",
+            "nullable": false,
+            "defaultValue": "MaximumAchievable",
+            "options": [
+              {
+                "value": "MaximumAchievable",
+                "label": "Maximum achievable",
+                "wireValue": 0
+              },
+              {
+                "value": "Standard",
+                "label": "Standard",
+                "wireValue": 1
+              }
+            ],
+            "control": "select"
+          },
+          {
+            "acronym": "AC",
+            "rulesetId": 0,
+            "name": "restart",
+            "type": "boolean",
+            "label": "Restart on fail",
+            "description": "Automatically restarts when failed.",
+            "nullable": false,
+            "defaultValue": false,
+            "control": "checkbox"
+          }
+        ]
+      },
+      {
+        "acronym": "TP",
+        "name": "Target Practice",
+        "description": "Practice keeping up with the beat of the song.",
+        "freemod": true,
+        "incompatible": [
+          "SD",
+          "TC",
+          "ST",
+          "DA",
+          "RD",
+          "SO",
+          "AD",
+          "DP"
+        ],
+        "settings": [
+          {
+            "acronym": "TP",
+            "rulesetId": 0,
+            "name": "seed",
+            "type": "number",
+            "label": "Seed",
+            "description": "Use a custom seed instead of a random one",
+            "nullable": true,
+            "minValue": -2147483648,
+            "step": 1,
+            "control": "number",
+            "wireType": "int32",
+            "maxValue": 2147483647
+          },
+          {
+            "acronym": "TP",
+            "rulesetId": 0,
+            "name": "metronome",
+            "type": "boolean",
+            "label": "Metronome ticks",
+            "description": "Whether a metronome beat should play in the background",
+            "nullable": false,
+            "defaultValue": true,
+            "control": "checkbox"
+          }
+        ]
+      },
+      {
+        "acronym": "DA",
+        "name": "Difficulty Adjust",
+        "description": "Override a beatmap's difficulty settings.",
+        "freemod": true,
+        "incompatible": [
+          "EZ",
+          "HR",
+          "TP"
+        ],
+        "settings": [
+          {
+            "acronym": "DA",
+            "rulesetId": 0,
+            "name": "circle_size",
+            "type": "number",
+            "label": "Circle Size",
+            "description": "Override a beatmap's set CS.",
+            "nullable": true,
+            "defaultLabel": "map default",
+            "minValue": 0,
+            "maxValue": 10,
+            "extendedMaxValue": 11,
+            "step": 0.1,
+            "control": "slider",
+            "wireType": "float32"
+          },
+          {
+            "acronym": "DA",
+            "rulesetId": 0,
+            "name": "approach_rate",
+            "type": "number",
+            "label": "Approach Rate",
+            "description": "Override a beatmap's set AR.",
+            "nullable": true,
+            "defaultLabel": "map default",
+            "minValue": 0,
+            "maxValue": 10,
+            "extendedMinValue": -10,
+            "extendedMaxValue": 11,
+            "step": 0.1,
+            "control": "slider",
+            "wireType": "float32"
+          },
+          {
+            "acronym": "DA",
+            "rulesetId": 0,
+            "name": "drain_rate",
+            "type": "number",
+            "label": "HP Drain",
+            "description": "Override a beatmap's set HP.",
+            "nullable": true,
+            "defaultLabel": "map default",
+            "minValue": 0,
+            "maxValue": 10,
+            "extendedMaxValue": 11,
+            "step": 0.1,
+            "control": "slider",
+            "wireType": "float32"
+          },
+          {
+            "acronym": "DA",
+            "rulesetId": 0,
+            "name": "overall_difficulty",
+            "type": "number",
+            "label": "Accuracy",
+            "description": "Override a beatmap's set OD.",
+            "nullable": true,
+            "defaultLabel": "map default",
+            "minValue": 0,
+            "maxValue": 10,
+            "extendedMaxValue": 11,
+            "step": 0.1,
+            "control": "slider",
+            "wireType": "float32"
+          },
+          {
+            "acronym": "DA",
+            "rulesetId": 0,
+            "name": "extended_limits",
+            "type": "boolean",
+            "label": "Extended Limits",
+            "description": "Adjust difficulty beyond sane limits.",
+            "nullable": false,
+            "defaultValue": false,
+            "control": "checkbox"
+          }
+        ]
+      },
+      {
+        "acronym": "CL",
+        "name": "Classic",
+        "description": "Feeling nostalgic?",
+        "freemod": true,
+        "incompatible": [
+          "ST"
+        ],
+        "settings": [
+          {
+            "acronym": "CL",
+            "rulesetId": 0,
+            "name": "no_slider_head_accuracy",
+            "type": "boolean",
+            "label": "No slider head accuracy requirement",
+            "description": "Scores sliders proportionally to the number of ticks hit.",
+            "nullable": false,
+            "defaultValue": true,
+            "control": "checkbox"
+          },
+          {
+            "acronym": "CL",
+            "rulesetId": 0,
+            "name": "classic_note_lock",
+            "type": "boolean",
+            "label": "Apply classic note lock",
+            "description": "Applies note lock to the full hit window.",
+            "nullable": false,
+            "defaultValue": true,
+            "control": "checkbox"
+          },
+          {
+            "acronym": "CL",
+            "rulesetId": 0,
+            "name": "always_play_tail_sample",
+            "type": "boolean",
+            "label": "Always play a slider's tail sample",
+            "description": "Always plays a slider's tail sample regardless of whether it was hit or not.",
+            "nullable": false,
+            "defaultValue": true,
+            "control": "checkbox"
+          },
+          {
+            "acronym": "CL",
+            "rulesetId": 0,
+            "name": "fade_hit_circle_early",
+            "type": "boolean",
+            "label": "Fade out hit circles earlier",
+            "description": "Make hit circles fade out into a miss, rather than after it.",
+            "nullable": false,
+            "defaultValue": true,
+            "control": "checkbox"
+          },
+          {
+            "acronym": "CL",
+            "rulesetId": 0,
+            "name": "classic_health",
+            "type": "boolean",
+            "label": "Classic health",
+            "description": "More closely resembles the original HP drain mechanics.",
+            "nullable": false,
+            "defaultValue": true,
+            "control": "checkbox"
+          }
+        ]
+      },
+      {
+        "acronym": "RD",
+        "name": "Random",
+        "description": "It never gets boring!",
+        "freemod": true,
+        "incompatible": [
+          "TP"
+        ],
+        "settings": [
+          {
+            "acronym": "RD",
+            "rulesetId": 0,
+            "name": "angle_sharpness",
+            "type": "number",
+            "label": "Angle sharpness",
+            "description": "How sharp angles should be",
+            "nullable": false,
+            "defaultValue": 7,
+            "minValue": 1,
+            "maxValue": 10,
+            "step": 0.1,
+            "control": "slider",
+            "wireType": "float32"
+          },
+          {
+            "acronym": "RD",
+            "rulesetId": 0,
+            "name": "seed",
+            "type": "number",
+            "label": "Seed",
+            "description": "Use a custom seed instead of a random one",
+            "nullable": true,
+            "minValue": -2147483648,
+            "step": 1,
+            "control": "number",
+            "wireType": "int32",
+            "maxValue": 2147483647
+          }
+        ]
+      },
+      {
+        "acronym": "MR",
+        "name": "Mirror",
+        "description": "Flip objects on the chosen axes.",
+        "freemod": true,
+        "incompatible": [
+          "HR"
+        ],
+        "settings": [
+          {
+            "acronym": "MR",
+            "rulesetId": 0,
+            "name": "reflection",
+            "type": "string",
+            "label": "Flipped axes",
+            "description": "",
+            "nullable": false,
+            "defaultValue": "Horizontal",
+            "options": [
+              {
+                "value": "Horizontal",
+                "label": "Horizontal",
+                "wireValue": 0
+              },
+              {
+                "value": "Vertical",
+                "label": "Vertical",
+                "wireValue": 1
+              },
+              {
+                "value": "Both",
+                "label": "Both",
+                "wireValue": 2
+              }
+            ],
+            "control": "select"
+          }
+        ]
+      },
+      {
+        "acronym": "AL",
+        "name": "Alternate",
+        "description": "Don't use the same key twice in a row!",
+        "freemod": true,
+        "incompatible": [
+          "SG",
+          "AT",
+          "CN",
+          "RX"
+        ],
+        "settings": []
+      },
+      {
+        "acronym": "SG",
+        "name": "Single Tap",
+        "description": "You must only use one key!",
+        "freemod": true,
+        "incompatible": [
+          "AL",
+          "AT",
+          "CN",
+          "RX"
+        ],
+        "settings": []
+      },
+      {
+        "acronym": "RX",
+        "name": "Relax",
+        "description": "You don't need to click. Give your clicking/tapping fingers a break from the heat of things.",
+        "freemod": true,
+        "incompatible": [
+          "AL",
+          "SG",
+          "AT",
+          "CN",
+          "AP",
+          "MG"
+        ],
+        "settings": []
+      },
+      {
+        "acronym": "AP",
+        "name": "Autopilot",
+        "description": "Automatic cursor movement - just follow the rhythm.",
+        "freemod": true,
+        "incompatible": [
+          "AT",
+          "CN",
+          "RX",
+          "SO",
+          "MG",
+          "RP",
+          "TD"
+        ],
+        "settings": []
+      },
+      {
+        "acronym": "SO",
+        "name": "Spun Out",
+        "description": "Spinners will be automatically completed.",
+        "freemod": true,
+        "incompatible": [
+          "TP",
+          "AT",
+          "CN",
+          "AP"
+        ],
+        "settings": []
+      },
+      {
+        "acronym": "TR",
+        "name": "Transform",
+        "description": "Everything rotates. EVERYTHING.",
+        "freemod": true,
+        "incompatible": [
+          "WG",
+          "MG",
+          "RP",
+          "FR",
+          "DP"
+        ],
+        "settings": []
+      },
+      {
+        "acronym": "WG",
+        "name": "Wiggle",
+        "description": "They just won't stay still...",
+        "freemod": true,
+        "incompatible": [
+          "TR",
+          "MG",
+          "RP",
+          "DP"
+        ],
+        "settings": [
+          {
+            "acronym": "WG",
+            "rulesetId": 0,
+            "name": "strength",
+            "type": "number",
+            "label": "Strength",
+            "description": "Multiplier applied to the wiggling strength.",
+            "nullable": false,
+            "defaultValue": 1,
+            "minValue": 0.1,
+            "maxValue": 2,
+            "step": 0.1,
+            "control": "slider",
+            "wireType": "double",
+            "wirePrecision": 0.10000000149011612
+          }
+        ]
+      },
+      {
+        "acronym": "SI",
+        "name": "Spin In",
+        "description": "Circles spin in. No approach circles.",
+        "freemod": true,
+        "incompatible": [
+          "HD",
+          "TC",
+          "GR",
+          "DF",
+          "AD",
+          "DP"
+        ],
+        "settings": []
+      },
+      {
+        "acronym": "GR",
+        "name": "Grow",
+        "description": "Hit them at the right size!",
+        "freemod": true,
+        "incompatible": [
+          "TC",
+          "SI",
+          "GR",
+          "DF",
+          "AD",
+          "DP"
+        ],
+        "settings": [
+          {
+            "acronym": "GR",
+            "rulesetId": 0,
+            "name": "start_scale",
+            "type": "number",
+            "label": "Starting Size",
+            "description": "The initial size multiplier applied to all objects.",
+            "nullable": false,
+            "defaultValue": 0.5,
+            "minValue": 0,
+            "maxValue": 0.99,
+            "step": 0.01,
+            "control": "slider",
+            "wireType": "float32"
+          }
+        ]
+      },
+      {
+        "acronym": "DF",
+        "name": "Deflate",
+        "description": "Hit them at the right size!",
+        "freemod": true,
+        "incompatible": [
+          "TC",
+          "SI",
+          "GR",
+          "DF",
+          "AD",
+          "DP"
+        ],
+        "settings": [
+          {
+            "acronym": "DF",
+            "rulesetId": 0,
+            "name": "start_scale",
+            "type": "number",
+            "label": "Starting Size",
+            "description": "The initial size multiplier applied to all objects.",
+            "nullable": false,
+            "defaultValue": 2,
+            "minValue": 1,
+            "maxValue": 25,
+            "step": 0.1,
+            "control": "slider",
+            "wireType": "float32"
+          }
+        ]
+      },
+      {
+        "acronym": "WU",
+        "name": "Wind Up",
+        "description": "Can you keep up?",
+        "freemod": false,
+        "incompatible": [
+          "HT",
+          "DC",
+          "DT",
+          "NC",
+          "WD",
+          "AS"
+        ],
+        "settings": [
+          {
+            "acronym": "WU",
+            "rulesetId": 0,
+            "name": "initial_rate",
+            "type": "number",
+            "label": "Initial rate",
+            "description": "The starting speed of the track",
+            "nullable": false,
+            "defaultValue": 1,
+            "minValue": 0.5,
+            "maxValue": 1.99,
+            "step": 0.01,
+            "control": "slider",
+            "wireType": "double"
+          },
+          {
+            "acronym": "WU",
+            "rulesetId": 0,
+            "name": "final_rate",
+            "type": "number",
+            "label": "Final rate",
+            "description": "The final speed to ramp to",
+            "nullable": false,
+            "defaultValue": 1.5,
+            "minValue": 0.51,
+            "maxValue": 2,
+            "step": 0.01,
+            "control": "slider",
+            "wireType": "double"
+          },
+          {
+            "acronym": "WU",
+            "rulesetId": 0,
+            "name": "adjust_pitch",
+            "type": "boolean",
+            "label": "Adjust pitch",
+            "description": "Should pitch be adjusted with speed",
+            "nullable": false,
+            "defaultValue": true,
+            "control": "checkbox"
+          }
+        ]
+      },
+      {
+        "acronym": "WD",
+        "name": "Wind Down",
+        "description": "Sloooow doooown...",
+        "freemod": false,
+        "incompatible": [
+          "HT",
+          "DC",
+          "DT",
+          "NC",
+          "WU",
+          "AS"
+        ],
+        "settings": [
+          {
+            "acronym": "WD",
+            "rulesetId": 0,
+            "name": "initial_rate",
+            "type": "number",
+            "label": "Initial rate",
+            "description": "The starting speed of the track",
+            "nullable": false,
+            "defaultValue": 1,
+            "minValue": 0.51,
+            "maxValue": 2,
+            "step": 0.01,
+            "control": "slider",
+            "wireType": "double"
+          },
+          {
+            "acronym": "WD",
+            "rulesetId": 0,
+            "name": "final_rate",
+            "type": "number",
+            "label": "Final rate",
+            "description": "The final speed to ramp to",
+            "nullable": false,
+            "defaultValue": 0.75,
+            "minValue": 0.5,
+            "maxValue": 1.99,
+            "step": 0.01,
+            "control": "slider",
+            "wireType": "double"
+          },
+          {
+            "acronym": "WD",
+            "rulesetId": 0,
+            "name": "adjust_pitch",
+            "type": "boolean",
+            "label": "Adjust pitch",
+            "description": "Should pitch be adjusted with speed",
+            "nullable": false,
+            "defaultValue": true,
+            "control": "checkbox"
+          }
+        ]
+      },
+      {
+        "acronym": "BR",
+        "name": "Barrel Roll",
+        "description": "The whole playfield is on a wheel!",
+        "freemod": true,
+        "incompatible": [
+          "BU"
+        ],
+        "settings": [
+          {
+            "acronym": "BR",
+            "rulesetId": 0,
+            "name": "spin_speed",
+            "type": "number",
+            "label": "Roll speed",
+            "description": "Rotations per minute",
+            "nullable": false,
+            "defaultValue": 0.5,
+            "minValue": 0.02,
+            "maxValue": 12,
+            "step": 0.01,
+            "control": "slider",
+            "wireType": "double"
+          },
+          {
+            "acronym": "BR",
+            "rulesetId": 0,
+            "name": "direction",
+            "type": "string",
+            "label": "Direction",
+            "description": "The direction of rotation",
+            "nullable": false,
+            "defaultValue": "Clockwise",
+            "options": [
+              {
+                "value": "Clockwise",
+                "label": "Clockwise",
+                "wireValue": 0
+              },
+              {
+                "value": "Counterclockwise",
+                "label": "Counterclockwise",
+                "wireValue": 1
+              }
+            ],
+            "control": "select"
+          }
+        ]
+      },
+      {
+        "acronym": "AD",
+        "name": "Approach Different",
+        "description": "Never trust the approach circles...",
+        "freemod": true,
+        "incompatible": [
+          "HD",
+          "TP",
+          "SI",
+          "GR",
+          "DF",
+          "FR"
+        ],
+        "settings": [
+          {
+            "acronym": "AD",
+            "rulesetId": 0,
+            "name": "scale",
+            "type": "number",
+            "label": "Initial size",
+            "description": "Change the initial size of the approach circle, relative to hit circles.",
+            "nullable": false,
+            "defaultValue": 4,
+            "minValue": 1.5,
+            "maxValue": 10,
+            "step": 0.1,
+            "control": "slider",
+            "wireType": "float32"
+          },
+          {
+            "acronym": "AD",
+            "rulesetId": 0,
+            "name": "style",
+            "type": "string",
+            "label": "Style",
+            "description": "Change the animation style of the approach circles.",
+            "nullable": false,
+            "defaultValue": "Gravity",
+            "options": [
+              {
+                "value": "Linear",
+                "label": "Linear",
+                "wireValue": 0
+              },
+              {
+                "value": "Gravity",
+                "label": "Gravity",
+                "wireValue": 1
+              },
+              {
+                "value": "InOut1",
+                "label": "In out 1",
+                "wireValue": 2
+              },
+              {
+                "value": "InOut2",
+                "label": "In out 2",
+                "wireValue": 3
+              },
+              {
+                "value": "Accelerate1",
+                "label": "Accelerate 1",
+                "wireValue": 4
+              },
+              {
+                "value": "Accelerate2",
+                "label": "Accelerate 2",
+                "wireValue": 5
+              },
+              {
+                "value": "Accelerate3",
+                "label": "Accelerate 3",
+                "wireValue": 6
+              },
+              {
+                "value": "Decelerate1",
+                "label": "Decelerate 1",
+                "wireValue": 7
+              },
+              {
+                "value": "Decelerate2",
+                "label": "Decelerate 2",
+                "wireValue": 8
+              },
+              {
+                "value": "Decelerate3",
+                "label": "Decelerate 3",
+                "wireValue": 9
+              }
+            ],
+            "control": "select"
+          }
+        ]
+      },
+      {
+        "acronym": "MU",
+        "name": "Muted",
+        "description": "Can you still feel the rhythm without music?",
+        "freemod": true,
+        "incompatible": [],
+        "settings": [
+          {
+            "acronym": "MU",
+            "rulesetId": 0,
+            "name": "inverse_muting",
+            "type": "boolean",
+            "label": "Start muted",
+            "description": "Increase volume as combo builds.",
+            "nullable": false,
+            "defaultValue": false,
+            "control": "checkbox"
+          },
+          {
+            "acronym": "MU",
+            "rulesetId": 0,
+            "name": "enable_metronome",
+            "type": "boolean",
+            "label": "Enable metronome",
+            "description": "Add a metronome beat to help you keep track of the rhythm.",
+            "nullable": false,
+            "defaultValue": true,
+            "control": "checkbox"
+          },
+          {
+            "acronym": "MU",
+            "rulesetId": 0,
+            "name": "mute_combo_count",
+            "type": "number",
+            "label": "Final volume at combo",
+            "description": "The combo count at which point the track reaches its final volume.",
+            "nullable": false,
+            "defaultValue": 100,
+            "minValue": 0,
+            "maxValue": 500,
+            "step": 1,
+            "control": "slider",
+            "wireType": "int32"
+          },
+          {
+            "acronym": "MU",
+            "rulesetId": 0,
+            "name": "affects_hit_sounds",
+            "type": "boolean",
+            "label": "Mute hit sounds",
+            "description": "Hit sounds are also muted alongside the track.",
+            "nullable": false,
+            "defaultValue": true,
+            "control": "checkbox"
+          }
+        ]
+      },
+      {
+        "acronym": "NS",
+        "name": "No Scope",
+        "description": "Where's the cursor?",
+        "freemod": true,
+        "incompatible": [
+          "BM"
+        ],
+        "settings": [
+          {
+            "acronym": "NS",
+            "rulesetId": 0,
+            "name": "hidden_combo_count",
+            "type": "number",
+            "label": "Hidden at combo",
+            "description": "The combo count at which the cursor becomes completely hidden",
+            "nullable": false,
+            "defaultValue": 10,
+            "minValue": 0,
+            "maxValue": 50,
+            "step": 1,
+            "control": "slider",
+            "wireType": "int32"
+          }
+        ]
+      },
+      {
+        "acronym": "MG",
+        "name": "Magnetised",
+        "description": "No need to chase the circles – your cursor is a magnet!",
+        "freemod": true,
+        "incompatible": [
+          "AT",
+          "CN",
+          "RX",
+          "AP",
+          "TR",
+          "WG",
+          "RP",
+          "BU",
+          "DP"
+        ],
+        "settings": [
+          {
+            "acronym": "MG",
+            "rulesetId": 0,
+            "name": "attraction_strength",
+            "type": "number",
+            "label": "Attraction strength",
+            "description": "How strong the pull is.",
+            "nullable": false,
+            "defaultValue": 0.5,
+            "minValue": 0.05,
+            "maxValue": 1,
+            "step": 0.05,
+            "control": "slider",
+            "wireType": "float32"
+          }
+        ]
+      },
+      {
+        "acronym": "RP",
+        "name": "Repel",
+        "description": "Hit objects run away!",
+        "freemod": true,
+        "incompatible": [
+          "AT",
+          "CN",
+          "AP",
+          "TR",
+          "WG",
+          "MG",
+          "BU",
+          "DP"
+        ],
+        "settings": [
+          {
+            "acronym": "RP",
+            "rulesetId": 0,
+            "name": "repulsion_strength",
+            "type": "number",
+            "label": "Repulsion strength",
+            "description": "How strong the repulsion is.",
+            "nullable": false,
+            "defaultValue": 0.5,
+            "minValue": 0.05,
+            "maxValue": 1,
+            "step": 0.05,
+            "control": "slider",
+            "wireType": "float32"
+          }
+        ]
+      },
+      {
+        "acronym": "FR",
+        "name": "Freeze Frame",
+        "description": "Burn the notes into your memory.",
+        "freemod": true,
+        "incompatible": [
+          "HD",
+          "TR",
+          "AD",
+          "DP"
+        ],
+        "settings": []
+      },
+      {
+        "acronym": "BU",
+        "name": "Bubbles",
+        "description": "Don't let their popping distract you!",
+        "freemod": true,
+        "incompatible": [
+          "BR",
+          "MG",
+          "RP"
+        ],
+        "settings": []
+      },
+      {
+        "acronym": "SY",
+        "name": "Synesthesia",
+        "description": "Colours hit objects based on the rhythm.",
+        "freemod": true,
+        "incompatible": [],
+        "settings": []
+      },
+      {
+        "acronym": "DP",
+        "name": "Depth",
+        "description": "3D. Almost.",
+        "freemod": true,
+        "incompatible": [
+          "HD",
+          "TC",
+          "TP",
+          "TR",
+          "WG",
+          "SI",
+          "GR",
+          "DF",
+          "MG",
+          "RP",
+          "FR",
+          "DP"
+        ],
+        "settings": [
+          {
+            "acronym": "DP",
+            "rulesetId": 0,
+            "name": "max_depth",
+            "type": "number",
+            "label": "Maximum depth",
+            "description": "How far away objects appear.",
+            "nullable": false,
+            "defaultValue": 100,
+            "minValue": 50,
+            "maxValue": 200,
+            "step": 10,
+            "control": "slider",
+            "wireType": "float32"
+          },
+          {
+            "acronym": "DP",
+            "rulesetId": 0,
+            "name": "show_approach_circles",
+            "type": "boolean",
+            "label": "Show Approach Circles",
+            "description": "Whether approach circles should be visible.",
+            "nullable": false,
+            "defaultValue": true,
+            "control": "checkbox"
+          }
+        ]
+      },
+      {
+        "acronym": "BM",
+        "name": "Bloom",
+        "description": "The cursor blooms into.. a larger cursor!",
+        "freemod": true,
+        "incompatible": [
+          "FL",
+          "NS",
+          "TD"
+        ],
+        "settings": [
+          {
+            "acronym": "BM",
+            "rulesetId": 0,
+            "name": "max_size_combo_count",
+            "type": "number",
+            "label": "Max size at combo",
+            "description": "The combo count at which the cursor reaches its maximum size",
+            "nullable": false,
+            "defaultValue": 50,
+            "minValue": 5,
+            "maxValue": 100,
+            "step": 1,
+            "control": "slider",
+            "wireType": "int32"
+          },
+          {
+            "acronym": "BM",
+            "rulesetId": 0,
+            "name": "max_cursor_size",
+            "type": "number",
+            "label": "Final size multiplier",
+            "description": "The multiplier applied to cursor size when combo reaches maximum",
+            "nullable": false,
+            "defaultValue": 10,
+            "minValue": 5,
+            "maxValue": 15,
+            "step": 0.5,
+            "control": "slider",
+            "wireType": "float32"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "ruleset": 1,
+    "mods": [
+      {
+        "acronym": "EZ",
+        "name": "Easy",
+        "description": "Beats move slower, and less accuracy required!",
+        "freemod": true,
+        "incompatible": [
+          "HR",
+          "DA"
+        ],
+        "settings": []
+      },
+      {
+        "acronym": "NF",
+        "name": "No Fail",
+        "description": "You can't fail, no matter what.",
+        "freemod": true,
+        "incompatible": [
+          "SD",
+          "PF",
+          "AC",
+          "CN"
+        ],
+        "settings": []
+      },
+      {
+        "acronym": "HT",
+        "name": "Half Time",
+        "description": "Less zoom...",
+        "freemod": false,
+        "incompatible": [
+          "HT",
+          "DC",
+          "DT",
+          "NC",
+          "WU",
+          "WD",
+          "AS"
+        ],
+        "settings": [
+          {
+            "acronym": "HT",
+            "rulesetId": 1,
+            "name": "speed_change",
+            "type": "number",
+            "label": "Speed decrease",
+            "description": "The actual decrease to apply",
+            "nullable": false,
+            "defaultValue": 0.75,
+            "minValue": 0.5,
+            "maxValue": 0.99,
+            "step": 0.01,
+            "control": "slider",
+            "wireType": "double"
+          },
+          {
+            "acronym": "HT",
+            "rulesetId": 1,
+            "name": "adjust_pitch",
+            "type": "boolean",
+            "label": "Adjust pitch",
+            "description": "Should pitch be adjusted with speed",
+            "nullable": false,
+            "defaultValue": false,
+            "control": "checkbox"
+          }
+        ]
+      },
+      {
+        "acronym": "DC",
+        "name": "Daycore",
+        "description": "Whoaaaaa...",
+        "freemod": false,
+        "incompatible": [
+          "HT",
+          "DC",
+          "DT",
+          "NC",
+          "WU",
+          "WD",
+          "AS"
+        ],
+        "settings": [
+          {
+            "acronym": "DC",
+            "rulesetId": 1,
+            "name": "speed_change",
+            "type": "number",
+            "label": "Speed decrease",
+            "description": "The actual decrease to apply",
+            "nullable": false,
+            "defaultValue": 0.75,
+            "minValue": 0.5,
+            "maxValue": 0.99,
+            "step": 0.01,
+            "control": "slider",
+            "wireType": "double"
+          }
+        ]
+      },
+      {
+        "acronym": "SR",
+        "name": "Simplified Rhythm",
+        "description": "Simplify tricky rhythms!",
+        "freemod": true,
+        "incompatible": [],
+        "settings": [
+          {
+            "acronym": "SR",
+            "rulesetId": 1,
+            "name": "one_third_conversion",
+            "type": "boolean",
+            "label": "1/3 to 1/2 conversion",
+            "description": "Converts 1/3 patterns to 1/2 rhythm.",
+            "nullable": false,
+            "defaultValue": false,
+            "control": "checkbox"
+          },
+          {
+            "acronym": "SR",
+            "rulesetId": 1,
+            "name": "one_sixth_conversion",
+            "type": "boolean",
+            "label": "1/6 to 1/4 conversion",
+            "description": "Converts 1/6 patterns to 1/4 rhythm.",
+            "nullable": false,
+            "defaultValue": true,
+            "control": "checkbox"
+          },
+          {
+            "acronym": "SR",
+            "rulesetId": 1,
+            "name": "one_eighth_conversion",
+            "type": "boolean",
+            "label": "1/8 to 1/4 conversion",
+            "description": "Converts 1/8 patterns to 1/4 rhythm.",
+            "nullable": false,
+            "defaultValue": false,
+            "control": "checkbox"
+          }
+        ]
+      },
+      {
+        "acronym": "HR",
+        "name": "Hard Rock",
+        "description": "Everything just got a bit harder...",
+        "freemod": true,
+        "incompatible": [
+          "EZ",
+          "DA"
+        ],
+        "settings": []
+      },
+      {
+        "acronym": "SD",
+        "name": "Sudden Death",
+        "description": "Miss and fail.",
+        "freemod": true,
+        "incompatible": [
+          "NF",
+          "PF",
+          "CN"
+        ],
+        "settings": [
+          {
+            "acronym": "SD",
+            "rulesetId": 1,
+            "name": "restart",
+            "type": "boolean",
+            "label": "Restart on fail",
+            "description": "Automatically restarts when failed.",
+            "nullable": false,
+            "defaultValue": false,
+            "control": "checkbox"
+          }
+        ]
+      },
+      {
+        "acronym": "PF",
+        "name": "Perfect",
+        "description": "SS or quit.",
+        "freemod": true,
+        "incompatible": [
+          "NF",
+          "SD",
+          "AC",
+          "CN"
+        ],
+        "settings": [
+          {
+            "acronym": "PF",
+            "rulesetId": 1,
+            "name": "restart",
+            "type": "boolean",
+            "label": "Restart on fail",
+            "description": "Automatically restarts when failed.",
+            "nullable": false,
+            "defaultValue": true,
+            "control": "checkbox"
+          }
+        ]
+      },
+      {
+        "acronym": "DT",
+        "name": "Double Time",
+        "description": "Zoooooooooom...",
+        "freemod": false,
+        "incompatible": [
+          "HT",
+          "DC",
+          "DT",
+          "NC",
+          "WU",
+          "WD",
+          "AS"
+        ],
+        "settings": [
+          {
+            "acronym": "DT",
+            "rulesetId": 1,
+            "name": "speed_change",
+            "type": "number",
+            "label": "Speed increase",
+            "description": "The actual increase to apply",
+            "nullable": false,
+            "defaultValue": 1.5,
+            "minValue": 1.01,
+            "maxValue": 2,
+            "step": 0.01,
+            "control": "slider",
+            "wireType": "double"
+          },
+          {
+            "acronym": "DT",
+            "rulesetId": 1,
+            "name": "adjust_pitch",
+            "type": "boolean",
+            "label": "Adjust pitch",
+            "description": "Should pitch be adjusted with speed",
+            "nullable": false,
+            "defaultValue": false,
+            "control": "checkbox"
+          }
+        ]
+      },
+      {
+        "acronym": "NC",
+        "name": "Nightcore",
+        "description": "Uguuuuuuuu...",
+        "freemod": false,
+        "incompatible": [
+          "HT",
+          "DC",
+          "DT",
+          "NC",
+          "WU",
+          "WD",
+          "AS"
+        ],
+        "settings": [
+          {
+            "acronym": "NC",
+            "rulesetId": 1,
+            "name": "speed_change",
+            "type": "number",
+            "label": "Speed increase",
+            "description": "The actual increase to apply",
+            "nullable": false,
+            "defaultValue": 1.5,
+            "minValue": 1.01,
+            "maxValue": 2,
+            "step": 0.01,
+            "control": "slider",
+            "wireType": "double"
+          }
+        ]
+      },
+      {
+        "acronym": "HD",
+        "name": "Hidden",
+        "description": "Beats fade out before you hit them!",
+        "freemod": true,
+        "incompatible": [],
+        "settings": []
+      },
+      {
+        "acronym": "FL",
+        "name": "Flashlight",
+        "description": "Restricted view area.",
+        "freemod": true,
+        "incompatible": [],
+        "settings": [
+          {
+            "acronym": "FL",
+            "rulesetId": 1,
+            "name": "size_multiplier",
+            "type": "number",
+            "label": "Flashlight size",
+            "description": "Multiplier applied to the default flashlight size.",
+            "nullable": false,
+            "defaultValue": 1,
+            "minValue": 0.5,
+            "maxValue": 1.5,
+            "step": 0.1,
+            "control": "slider",
+            "wireType": "float32"
+          },
+          {
+            "acronym": "FL",
+            "rulesetId": 1,
+            "name": "combo_based_size",
+            "type": "boolean",
+            "label": "Change size based on combo",
+            "description": "Decrease the flashlight size as combo increases.",
+            "nullable": false,
+            "defaultValue": true,
+            "control": "checkbox"
+          }
+        ]
+      },
+      {
+        "acronym": "AC",
+        "name": "Accuracy Challenge",
+        "description": "Fail if your accuracy drops too low!",
+        "freemod": true,
+        "incompatible": [
+          "NF",
+          "PF",
+          "CN"
+        ],
+        "settings": [
+          {
+            "acronym": "AC",
+            "rulesetId": 1,
+            "name": "minimum_accuracy",
+            "type": "number",
+            "label": "Minimum accuracy",
+            "description": "Trigger a failure if your accuracy goes below this value.",
+            "nullable": false,
+            "defaultValue": 0.9,
+            "minValue": 0.6,
+            "maxValue": 0.999,
+            "step": 0.001,
+            "control": "slider",
+            "wireType": "double"
+          },
+          {
+            "acronym": "AC",
+            "rulesetId": 1,
+            "name": "accuracy_judge_mode",
+            "type": "string",
+            "label": "Accuracy mode",
+            "description": "The mode of accuracy that will trigger failure.",
+            "nullable": false,
+            "defaultValue": "MaximumAchievable",
+            "options": [
+              {
+                "value": "MaximumAchievable",
+                "label": "Maximum achievable",
+                "wireValue": 0
+              },
+              {
+                "value": "Standard",
+                "label": "Standard",
+                "wireValue": 1
+              }
+            ],
+            "control": "select"
+          },
+          {
+            "acronym": "AC",
+            "rulesetId": 1,
+            "name": "restart",
+            "type": "boolean",
+            "label": "Restart on fail",
+            "description": "Automatically restarts when failed.",
+            "nullable": false,
+            "defaultValue": false,
+            "control": "checkbox"
+          }
+        ]
+      },
+      {
+        "acronym": "RD",
+        "name": "Random",
+        "description": "Shuffle around the colours!",
+        "freemod": true,
+        "incompatible": [
+          "SW"
+        ],
+        "settings": [
+          {
+            "acronym": "RD",
+            "rulesetId": 1,
+            "name": "seed",
+            "type": "number",
+            "label": "Seed",
+            "description": "Use a custom seed instead of a random one",
+            "nullable": true,
+            "minValue": -2147483648,
+            "step": 1,
+            "control": "number",
+            "wireType": "int32",
+            "maxValue": 2147483647
+          }
+        ]
+      },
+      {
+        "acronym": "DA",
+        "name": "Difficulty Adjust",
+        "description": "Override a beatmap's difficulty settings.",
+        "freemod": true,
+        "incompatible": [
+          "EZ",
+          "HR"
+        ],
+        "settings": [
+          {
+            "acronym": "DA",
+            "rulesetId": 1,
+            "name": "scroll_speed",
+            "type": "number",
+            "label": "Scroll Speed",
+            "description": "Adjust a beatmap's set scroll speed",
+            "nullable": true,
+            "defaultLabel": "map default",
+            "minValue": 0.25,
+            "maxValue": 4,
+            "step": 0.05,
+            "control": "slider",
+            "wireType": "float32"
+          },
+          {
+            "acronym": "DA",
+            "rulesetId": 1,
+            "name": "drain_rate",
+            "type": "number",
+            "label": "HP Drain",
+            "description": "Override a beatmap's set HP.",
+            "nullable": true,
+            "defaultLabel": "map default",
+            "minValue": 0,
+            "maxValue": 10,
+            "extendedMaxValue": 11,
+            "step": 0.1,
+            "control": "slider",
+            "wireType": "float32"
+          },
+          {
+            "acronym": "DA",
+            "rulesetId": 1,
+            "name": "overall_difficulty",
+            "type": "number",
+            "label": "Accuracy",
+            "description": "Override a beatmap's set OD.",
+            "nullable": true,
+            "defaultLabel": "map default",
+            "minValue": 0,
+            "maxValue": 10,
+            "extendedMaxValue": 11,
+            "step": 0.1,
+            "control": "slider",
+            "wireType": "float32"
+          },
+          {
+            "acronym": "DA",
+            "rulesetId": 1,
+            "name": "extended_limits",
+            "type": "boolean",
+            "label": "Extended Limits",
+            "description": "Adjust difficulty beyond sane limits.",
+            "nullable": false,
+            "defaultValue": false,
+            "control": "checkbox"
+          }
+        ]
+      },
+      {
+        "acronym": "CL",
+        "name": "Classic",
+        "description": "Feeling nostalgic?",
+        "freemod": true,
+        "incompatible": [],
+        "settings": []
+      },
+      {
+        "acronym": "SW",
+        "name": "Swap",
+        "description": "Dons become kats, kats become dons",
+        "freemod": true,
+        "incompatible": [
+          "RD"
+        ],
+        "settings": []
+      },
+      {
+        "acronym": "SG",
+        "name": "Single Tap",
+        "description": "One key for dons, one key for kats.",
+        "freemod": true,
+        "incompatible": [
+          "AT",
+          "CN",
+          "RX"
+        ],
+        "settings": []
+      },
+      {
+        "acronym": "CS",
+        "name": "Constant Speed",
+        "description": "No more tricky speed changes!",
+        "freemod": true,
+        "incompatible": [],
+        "settings": []
+      },
+      {
+        "acronym": "RX",
+        "name": "Relax",
+        "description": "No need to remember which key is correct anymore!",
+        "freemod": true,
+        "incompatible": [
+          "SG",
+          "AT",
+          "CN"
+        ],
+        "settings": []
+      },
+      {
+        "acronym": "WU",
+        "name": "Wind Up",
+        "description": "Can you keep up?",
+        "freemod": false,
+        "incompatible": [
+          "HT",
+          "DC",
+          "DT",
+          "NC",
+          "WD",
+          "AS"
+        ],
+        "settings": [
+          {
+            "acronym": "WU",
+            "rulesetId": 1,
+            "name": "initial_rate",
+            "type": "number",
+            "label": "Initial rate",
+            "description": "The starting speed of the track",
+            "nullable": false,
+            "defaultValue": 1,
+            "minValue": 0.5,
+            "maxValue": 1.99,
+            "step": 0.01,
+            "control": "slider",
+            "wireType": "double"
+          },
+          {
+            "acronym": "WU",
+            "rulesetId": 1,
+            "name": "final_rate",
+            "type": "number",
+            "label": "Final rate",
+            "description": "The final speed to ramp to",
+            "nullable": false,
+            "defaultValue": 1.5,
+            "minValue": 0.51,
+            "maxValue": 2,
+            "step": 0.01,
+            "control": "slider",
+            "wireType": "double"
+          },
+          {
+            "acronym": "WU",
+            "rulesetId": 1,
+            "name": "adjust_pitch",
+            "type": "boolean",
+            "label": "Adjust pitch",
+            "description": "Should pitch be adjusted with speed",
+            "nullable": false,
+            "defaultValue": true,
+            "control": "checkbox"
+          }
+        ]
+      },
+      {
+        "acronym": "WD",
+        "name": "Wind Down",
+        "description": "Sloooow doooown...",
+        "freemod": false,
+        "incompatible": [
+          "HT",
+          "DC",
+          "DT",
+          "NC",
+          "WU",
+          "AS"
+        ],
+        "settings": [
+          {
+            "acronym": "WD",
+            "rulesetId": 1,
+            "name": "initial_rate",
+            "type": "number",
+            "label": "Initial rate",
+            "description": "The starting speed of the track",
+            "nullable": false,
+            "defaultValue": 1,
+            "minValue": 0.51,
+            "maxValue": 2,
+            "step": 0.01,
+            "control": "slider",
+            "wireType": "double"
+          },
+          {
+            "acronym": "WD",
+            "rulesetId": 1,
+            "name": "final_rate",
+            "type": "number",
+            "label": "Final rate",
+            "description": "The final speed to ramp to",
+            "nullable": false,
+            "defaultValue": 0.75,
+            "minValue": 0.5,
+            "maxValue": 1.99,
+            "step": 0.01,
+            "control": "slider",
+            "wireType": "double"
+          },
+          {
+            "acronym": "WD",
+            "rulesetId": 1,
+            "name": "adjust_pitch",
+            "type": "boolean",
+            "label": "Adjust pitch",
+            "description": "Should pitch be adjusted with speed",
+            "nullable": false,
+            "defaultValue": true,
+            "control": "checkbox"
+          }
+        ]
+      },
+      {
+        "acronym": "MU",
+        "name": "Muted",
+        "description": "Can you still feel the rhythm without music?",
+        "freemod": true,
+        "incompatible": [],
+        "settings": [
+          {
+            "acronym": "MU",
+            "rulesetId": 1,
+            "name": "inverse_muting",
+            "type": "boolean",
+            "label": "Start muted",
+            "description": "Increase volume as combo builds.",
+            "nullable": false,
+            "defaultValue": false,
+            "control": "checkbox"
+          },
+          {
+            "acronym": "MU",
+            "rulesetId": 1,
+            "name": "enable_metronome",
+            "type": "boolean",
+            "label": "Enable metronome",
+            "description": "Add a metronome beat to help you keep track of the rhythm.",
+            "nullable": false,
+            "defaultValue": true,
+            "control": "checkbox"
+          },
+          {
+            "acronym": "MU",
+            "rulesetId": 1,
+            "name": "mute_combo_count",
+            "type": "number",
+            "label": "Final volume at combo",
+            "description": "The combo count at which point the track reaches its final volume.",
+            "nullable": false,
+            "defaultValue": 100,
+            "minValue": 0,
+            "maxValue": 500,
+            "step": 1,
+            "control": "slider",
+            "wireType": "int32"
+          },
+          {
+            "acronym": "MU",
+            "rulesetId": 1,
+            "name": "affects_hit_sounds",
+            "type": "boolean",
+            "label": "Mute hit sounds",
+            "description": "Hit sounds are also muted alongside the track.",
+            "nullable": false,
+            "defaultValue": true,
+            "control": "checkbox"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "ruleset": 2,
+    "mods": [
+      {
+        "acronym": "EZ",
+        "name": "Easy",
+        "description": "Larger fruits, more forgiving HP drain, less accuracy required, and extra lives!",
+        "freemod": true,
+        "incompatible": [
+          "HR",
+          "AC",
+          "DA"
+        ],
+        "settings": [
+          {
+            "acronym": "EZ",
+            "rulesetId": 2,
+            "name": "retries",
+            "type": "number",
+            "label": "Extra Lives",
+            "description": "Number of extra lives",
+            "nullable": false,
+            "defaultValue": 2,
+            "minValue": 0,
+            "maxValue": 10,
+            "step": 1,
+            "control": "slider",
+            "wireType": "int32"
+          }
+        ]
+      },
+      {
+        "acronym": "NF",
+        "name": "No Fail",
+        "description": "You can't fail, no matter what.",
+        "freemod": true,
+        "incompatible": [
+          "SD",
+          "PF",
+          "AC",
+          "CN"
+        ],
+        "settings": []
+      },
+      {
+        "acronym": "HT",
+        "name": "Half Time",
+        "description": "Less zoom...",
+        "freemod": false,
+        "incompatible": [
+          "HT",
+          "DC",
+          "DT",
+          "NC",
+          "WU",
+          "WD"
+        ],
+        "settings": [
+          {
+            "acronym": "HT",
+            "rulesetId": 2,
+            "name": "speed_change",
+            "type": "number",
+            "label": "Speed decrease",
+            "description": "The actual decrease to apply",
+            "nullable": false,
+            "defaultValue": 0.75,
+            "minValue": 0.5,
+            "maxValue": 0.99,
+            "step": 0.01,
+            "control": "slider",
+            "wireType": "double"
+          },
+          {
+            "acronym": "HT",
+            "rulesetId": 2,
+            "name": "adjust_pitch",
+            "type": "boolean",
+            "label": "Adjust pitch",
+            "description": "Should pitch be adjusted with speed",
+            "nullable": false,
+            "defaultValue": false,
+            "control": "checkbox"
+          }
+        ]
+      },
+      {
+        "acronym": "DC",
+        "name": "Daycore",
+        "description": "Whoaaaaa...",
+        "freemod": false,
+        "incompatible": [
+          "HT",
+          "DC",
+          "DT",
+          "NC",
+          "WU",
+          "WD"
+        ],
+        "settings": [
+          {
+            "acronym": "DC",
+            "rulesetId": 2,
+            "name": "speed_change",
+            "type": "number",
+            "label": "Speed decrease",
+            "description": "The actual decrease to apply",
+            "nullable": false,
+            "defaultValue": 0.75,
+            "minValue": 0.5,
+            "maxValue": 0.99,
+            "step": 0.01,
+            "control": "slider",
+            "wireType": "double"
+          }
+        ]
+      },
+      {
+        "acronym": "HR",
+        "name": "Hard Rock",
+        "description": "Everything just got a bit harder...",
+        "freemod": true,
+        "incompatible": [
+          "EZ",
+          "DA"
+        ],
+        "settings": []
+      },
+      {
+        "acronym": "SD",
+        "name": "Sudden Death",
+        "description": "Miss and fail.",
+        "freemod": true,
+        "incompatible": [
+          "NF",
+          "PF",
+          "CN"
+        ],
+        "settings": [
+          {
+            "acronym": "SD",
+            "rulesetId": 2,
+            "name": "restart",
+            "type": "boolean",
+            "label": "Restart on fail",
+            "description": "Automatically restarts when failed.",
+            "nullable": false,
+            "defaultValue": false,
+            "control": "checkbox"
+          }
+        ]
+      },
+      {
+        "acronym": "PF",
+        "name": "Perfect",
+        "description": "SS or quit.",
+        "freemod": true,
+        "incompatible": [
+          "NF",
+          "SD",
+          "AC",
+          "CN"
+        ],
+        "settings": [
+          {
+            "acronym": "PF",
+            "rulesetId": 2,
+            "name": "restart",
+            "type": "boolean",
+            "label": "Restart on fail",
+            "description": "Automatically restarts when failed.",
+            "nullable": false,
+            "defaultValue": true,
+            "control": "checkbox"
+          }
+        ]
+      },
+      {
+        "acronym": "DT",
+        "name": "Double Time",
+        "description": "Zoooooooooom...",
+        "freemod": false,
+        "incompatible": [
+          "HT",
+          "DC",
+          "DT",
+          "NC",
+          "WU",
+          "WD"
+        ],
+        "settings": [
+          {
+            "acronym": "DT",
+            "rulesetId": 2,
+            "name": "speed_change",
+            "type": "number",
+            "label": "Speed increase",
+            "description": "The actual increase to apply",
+            "nullable": false,
+            "defaultValue": 1.5,
+            "minValue": 1.01,
+            "maxValue": 2,
+            "step": 0.01,
+            "control": "slider",
+            "wireType": "double"
+          },
+          {
+            "acronym": "DT",
+            "rulesetId": 2,
+            "name": "adjust_pitch",
+            "type": "boolean",
+            "label": "Adjust pitch",
+            "description": "Should pitch be adjusted with speed",
+            "nullable": false,
+            "defaultValue": false,
+            "control": "checkbox"
+          }
+        ]
+      },
+      {
+        "acronym": "NC",
+        "name": "Nightcore",
+        "description": "Uguuuuuuuu...",
+        "freemod": false,
+        "incompatible": [
+          "HT",
+          "DC",
+          "DT",
+          "NC",
+          "WU",
+          "WD"
+        ],
+        "settings": [
+          {
+            "acronym": "NC",
+            "rulesetId": 2,
+            "name": "speed_change",
+            "type": "number",
+            "label": "Speed increase",
+            "description": "The actual increase to apply",
+            "nullable": false,
+            "defaultValue": 1.5,
+            "minValue": 1.01,
+            "maxValue": 2,
+            "step": 0.01,
+            "control": "slider",
+            "wireType": "double"
+          }
+        ]
+      },
+      {
+        "acronym": "HD",
+        "name": "Hidden",
+        "description": "Play with fading fruits.",
+        "freemod": true,
+        "incompatible": [],
+        "settings": []
+      },
+      {
+        "acronym": "FL",
+        "name": "Flashlight",
+        "description": "Restricted view area.",
+        "freemod": true,
+        "incompatible": [],
+        "settings": [
+          {
+            "acronym": "FL",
+            "rulesetId": 2,
+            "name": "size_multiplier",
+            "type": "number",
+            "label": "Flashlight size",
+            "description": "Multiplier applied to the default flashlight size.",
+            "nullable": false,
+            "defaultValue": 1,
+            "minValue": 0.5,
+            "maxValue": 1.5,
+            "step": 0.1,
+            "control": "slider",
+            "wireType": "float32"
+          },
+          {
+            "acronym": "FL",
+            "rulesetId": 2,
+            "name": "combo_based_size",
+            "type": "boolean",
+            "label": "Change size based on combo",
+            "description": "Decrease the flashlight size as combo increases.",
+            "nullable": false,
+            "defaultValue": true,
+            "control": "checkbox"
+          }
+        ]
+      },
+      {
+        "acronym": "AC",
+        "name": "Accuracy Challenge",
+        "description": "Fail if your accuracy drops too low!",
+        "freemod": true,
+        "incompatible": [
+          "EZ",
+          "NF",
+          "PF",
+          "CN"
+        ],
+        "settings": [
+          {
+            "acronym": "AC",
+            "rulesetId": 2,
+            "name": "minimum_accuracy",
+            "type": "number",
+            "label": "Minimum accuracy",
+            "description": "Trigger a failure if your accuracy goes below this value.",
+            "nullable": false,
+            "defaultValue": 0.9,
+            "minValue": 0.6,
+            "maxValue": 0.999,
+            "step": 0.001,
+            "control": "slider",
+            "wireType": "double"
+          },
+          {
+            "acronym": "AC",
+            "rulesetId": 2,
+            "name": "accuracy_judge_mode",
+            "type": "string",
+            "label": "Accuracy mode",
+            "description": "The mode of accuracy that will trigger failure.",
+            "nullable": false,
+            "defaultValue": "MaximumAchievable",
+            "options": [
+              {
+                "value": "MaximumAchievable",
+                "label": "Maximum achievable",
+                "wireValue": 0
+              },
+              {
+                "value": "Standard",
+                "label": "Standard",
+                "wireValue": 1
+              }
+            ],
+            "control": "select"
+          },
+          {
+            "acronym": "AC",
+            "rulesetId": 2,
+            "name": "restart",
+            "type": "boolean",
+            "label": "Restart on fail",
+            "description": "Automatically restarts when failed.",
+            "nullable": false,
+            "defaultValue": false,
+            "control": "checkbox"
+          }
+        ]
+      },
+      {
+        "acronym": "DA",
+        "name": "Difficulty Adjust",
+        "description": "Override a beatmap's difficulty settings.",
+        "freemod": true,
+        "incompatible": [
+          "EZ",
+          "HR"
+        ],
+        "settings": [
+          {
+            "acronym": "DA",
+            "rulesetId": 2,
+            "name": "circle_size",
+            "type": "number",
+            "label": "Circle Size",
+            "description": "Override a beatmap's set CS.",
+            "nullable": true,
+            "defaultLabel": "map default",
+            "minValue": 0,
+            "maxValue": 10,
+            "extendedMaxValue": 11,
+            "step": 0.1,
+            "control": "slider",
+            "wireType": "float32"
+          },
+          {
+            "acronym": "DA",
+            "rulesetId": 2,
+            "name": "approach_rate",
+            "type": "number",
+            "label": "Approach Rate",
+            "description": "Override a beatmap's set AR.",
+            "nullable": true,
+            "defaultLabel": "map default",
+            "minValue": 0,
+            "maxValue": 10,
+            "extendedMaxValue": 11,
+            "step": 0.1,
+            "control": "slider",
+            "wireType": "float32"
+          },
+          {
+            "acronym": "DA",
+            "rulesetId": 2,
+            "name": "hard_rock_offsets",
+            "type": "boolean",
+            "label": "Spicy Patterns",
+            "description": "Adjust the patterns as if Hard Rock is enabled.",
+            "nullable": false,
+            "defaultValue": false,
+            "control": "checkbox"
+          },
+          {
+            "acronym": "DA",
+            "rulesetId": 2,
+            "name": "drain_rate",
+            "type": "number",
+            "label": "HP Drain",
+            "description": "Override a beatmap's set HP.",
+            "nullable": true,
+            "defaultLabel": "map default",
+            "minValue": 0,
+            "maxValue": 10,
+            "extendedMaxValue": 11,
+            "step": 0.1,
+            "control": "slider",
+            "wireType": "float32"
+          },
+          {
+            "acronym": "DA",
+            "rulesetId": 2,
+            "name": "overall_difficulty",
+            "type": "number",
+            "label": "Accuracy",
+            "description": "Override a beatmap's set OD.",
+            "nullable": true,
+            "defaultLabel": "map default",
+            "minValue": 0,
+            "maxValue": 10,
+            "extendedMaxValue": 11,
+            "step": 0.1,
+            "control": "slider",
+            "wireType": "float32"
+          },
+          {
+            "acronym": "DA",
+            "rulesetId": 2,
+            "name": "extended_limits",
+            "type": "boolean",
+            "label": "Extended Limits",
+            "description": "Adjust difficulty beyond sane limits.",
+            "nullable": false,
+            "defaultValue": false,
+            "control": "checkbox"
+          }
+        ]
+      },
+      {
+        "acronym": "CL",
+        "name": "Classic",
+        "description": "Feeling nostalgic?",
+        "freemod": true,
+        "incompatible": [],
+        "settings": []
+      },
+      {
+        "acronym": "MR",
+        "name": "Mirror",
+        "description": "Fruits are flipped horizontally.",
+        "freemod": true,
+        "incompatible": [],
+        "settings": []
+      },
+      {
+        "acronym": "RX",
+        "name": "Relax",
+        "description": "Use the mouse to control the catcher.",
+        "freemod": true,
+        "incompatible": [
+          "AT",
+          "CN",
+          "MF"
+        ],
+        "settings": []
+      },
+      {
+        "acronym": "WU",
+        "name": "Wind Up",
+        "description": "Can you keep up?",
+        "freemod": false,
+        "incompatible": [
+          "HT",
+          "DC",
+          "DT",
+          "NC",
+          "WD"
+        ],
+        "settings": [
+          {
+            "acronym": "WU",
+            "rulesetId": 2,
+            "name": "initial_rate",
+            "type": "number",
+            "label": "Initial rate",
+            "description": "The starting speed of the track",
+            "nullable": false,
+            "defaultValue": 1,
+            "minValue": 0.5,
+            "maxValue": 1.99,
+            "step": 0.01,
+            "control": "slider",
+            "wireType": "double"
+          },
+          {
+            "acronym": "WU",
+            "rulesetId": 2,
+            "name": "final_rate",
+            "type": "number",
+            "label": "Final rate",
+            "description": "The final speed to ramp to",
+            "nullable": false,
+            "defaultValue": 1.5,
+            "minValue": 0.51,
+            "maxValue": 2,
+            "step": 0.01,
+            "control": "slider",
+            "wireType": "double"
+          },
+          {
+            "acronym": "WU",
+            "rulesetId": 2,
+            "name": "adjust_pitch",
+            "type": "boolean",
+            "label": "Adjust pitch",
+            "description": "Should pitch be adjusted with speed",
+            "nullable": false,
+            "defaultValue": true,
+            "control": "checkbox"
+          }
+        ]
+      },
+      {
+        "acronym": "WD",
+        "name": "Wind Down",
+        "description": "Sloooow doooown...",
+        "freemod": false,
+        "incompatible": [
+          "HT",
+          "DC",
+          "DT",
+          "NC",
+          "WU"
+        ],
+        "settings": [
+          {
+            "acronym": "WD",
+            "rulesetId": 2,
+            "name": "initial_rate",
+            "type": "number",
+            "label": "Initial rate",
+            "description": "The starting speed of the track",
+            "nullable": false,
+            "defaultValue": 1,
+            "minValue": 0.51,
+            "maxValue": 2,
+            "step": 0.01,
+            "control": "slider",
+            "wireType": "double"
+          },
+          {
+            "acronym": "WD",
+            "rulesetId": 2,
+            "name": "final_rate",
+            "type": "number",
+            "label": "Final rate",
+            "description": "The final speed to ramp to",
+            "nullable": false,
+            "defaultValue": 0.75,
+            "minValue": 0.5,
+            "maxValue": 1.99,
+            "step": 0.01,
+            "control": "slider",
+            "wireType": "double"
+          },
+          {
+            "acronym": "WD",
+            "rulesetId": 2,
+            "name": "adjust_pitch",
+            "type": "boolean",
+            "label": "Adjust pitch",
+            "description": "Should pitch be adjusted with speed",
+            "nullable": false,
+            "defaultValue": true,
+            "control": "checkbox"
+          }
+        ]
+      },
+      {
+        "acronym": "FF",
+        "name": "Floating Fruits",
+        "description": "The fruits are... floating?",
+        "freemod": true,
+        "incompatible": [],
+        "settings": []
+      },
+      {
+        "acronym": "MU",
+        "name": "Muted",
+        "description": "Can you still feel the rhythm without music?",
+        "freemod": true,
+        "incompatible": [],
+        "settings": [
+          {
+            "acronym": "MU",
+            "rulesetId": 2,
+            "name": "inverse_muting",
+            "type": "boolean",
+            "label": "Start muted",
+            "description": "Increase volume as combo builds.",
+            "nullable": false,
+            "defaultValue": false,
+            "control": "checkbox"
+          },
+          {
+            "acronym": "MU",
+            "rulesetId": 2,
+            "name": "enable_metronome",
+            "type": "boolean",
+            "label": "Enable metronome",
+            "description": "Add a metronome beat to help you keep track of the rhythm.",
+            "nullable": false,
+            "defaultValue": true,
+            "control": "checkbox"
+          },
+          {
+            "acronym": "MU",
+            "rulesetId": 2,
+            "name": "mute_combo_count",
+            "type": "number",
+            "label": "Final volume at combo",
+            "description": "The combo count at which point the track reaches its final volume.",
+            "nullable": false,
+            "defaultValue": 100,
+            "minValue": 0,
+            "maxValue": 500,
+            "step": 1,
+            "control": "slider",
+            "wireType": "int32"
+          },
+          {
+            "acronym": "MU",
+            "rulesetId": 2,
+            "name": "affects_hit_sounds",
+            "type": "boolean",
+            "label": "Mute hit sounds",
+            "description": "Hit sounds are also muted alongside the track.",
+            "nullable": false,
+            "defaultValue": true,
+            "control": "checkbox"
+          }
+        ]
+      },
+      {
+        "acronym": "NS",
+        "name": "No Scope",
+        "description": "Where's the catcher?",
+        "freemod": true,
+        "incompatible": [],
+        "settings": [
+          {
+            "acronym": "NS",
+            "rulesetId": 2,
+            "name": "hidden_combo_count",
+            "type": "number",
+            "label": "Hidden at combo",
+            "description": "The combo count at which the cursor becomes completely hidden",
+            "nullable": false,
+            "defaultValue": 10,
+            "minValue": 0,
+            "maxValue": 50,
+            "step": 1,
+            "control": "slider",
+            "wireType": "int32"
+          }
+        ]
+      },
+      {
+        "acronym": "MF",
+        "name": "Moving Fast",
+        "description": "Dashing by default, slow down!",
+        "freemod": true,
+        "incompatible": [
+          "AT",
+          "CN",
+          "RX"
+        ],
+        "settings": []
+      },
+      {
+        "acronym": "SY",
+        "name": "Synesthesia",
+        "description": "Colours hit objects based on the rhythm.",
+        "freemod": true,
+        "incompatible": [],
+        "settings": []
+      }
+    ]
+  },
+  {
+    "ruleset": 3,
+    "mods": [
+      {
+        "acronym": "EZ",
+        "name": "Easy",
+        "description": "More forgiving HP drain, less accuracy required, and extra lives!",
+        "freemod": true,
+        "incompatible": [
+          "HR",
+          "AC",
+          "DA"
+        ],
+        "settings": [
+          {
+            "acronym": "EZ",
+            "rulesetId": 3,
+            "name": "retries",
+            "type": "number",
+            "label": "Extra Lives",
+            "description": "Number of extra lives",
+            "nullable": false,
+            "defaultValue": 2,
+            "minValue": 0,
+            "maxValue": 10,
+            "step": 1,
+            "control": "slider",
+            "wireType": "int32"
+          }
+        ]
+      },
+      {
+        "acronym": "NF",
+        "name": "No Fail",
+        "description": "You can't fail, no matter what.",
+        "freemod": true,
+        "incompatible": [
+          "SD",
+          "PF",
+          "AC",
+          "CN"
+        ],
+        "settings": []
+      },
+      {
+        "acronym": "HT",
+        "name": "Half Time",
+        "description": "Less zoom...",
+        "freemod": false,
+        "incompatible": [
+          "HT",
+          "DC",
+          "DT",
+          "NC",
+          "WU",
+          "WD",
+          "AS"
+        ],
+        "settings": [
+          {
+            "acronym": "HT",
+            "rulesetId": 3,
+            "name": "speed_change",
+            "type": "number",
+            "label": "Speed decrease",
+            "description": "The actual decrease to apply",
+            "nullable": false,
+            "defaultValue": 0.75,
+            "minValue": 0.5,
+            "maxValue": 0.99,
+            "step": 0.01,
+            "control": "slider",
+            "wireType": "double"
+          },
+          {
+            "acronym": "HT",
+            "rulesetId": 3,
+            "name": "adjust_pitch",
+            "type": "boolean",
+            "label": "Adjust pitch",
+            "description": "Should pitch be adjusted with speed",
+            "nullable": false,
+            "defaultValue": false,
+            "control": "checkbox"
+          }
+        ]
+      },
+      {
+        "acronym": "DC",
+        "name": "Daycore",
+        "description": "Whoaaaaa...",
+        "freemod": false,
+        "incompatible": [
+          "HT",
+          "DC",
+          "DT",
+          "NC",
+          "WU",
+          "WD",
+          "AS"
+        ],
+        "settings": [
+          {
+            "acronym": "DC",
+            "rulesetId": 3,
+            "name": "speed_change",
+            "type": "number",
+            "label": "Speed decrease",
+            "description": "The actual decrease to apply",
+            "nullable": false,
+            "defaultValue": 0.75,
+            "minValue": 0.5,
+            "maxValue": 0.99,
+            "step": 0.01,
+            "control": "slider",
+            "wireType": "double"
+          }
+        ]
+      },
+      {
+        "acronym": "NR",
+        "name": "No Release",
+        "description": "No more timing the end of hold notes.",
+        "freemod": true,
+        "incompatible": [
+          "HO"
+        ],
+        "settings": []
+      },
+      {
+        "acronym": "HR",
+        "name": "Hard Rock",
+        "description": "Everything just got a bit harder...",
+        "freemod": true,
+        "incompatible": [
+          "EZ",
+          "DA"
+        ],
+        "settings": []
+      },
+      {
+        "acronym": "SD",
+        "name": "Sudden Death",
+        "description": "Miss and fail.",
+        "freemod": true,
+        "incompatible": [
+          "NF",
+          "PF",
+          "CN"
+        ],
+        "settings": [
+          {
+            "acronym": "SD",
+            "rulesetId": 3,
+            "name": "restart",
+            "type": "boolean",
+            "label": "Restart on fail",
+            "description": "Automatically restarts when failed.",
+            "nullable": false,
+            "defaultValue": false,
+            "control": "checkbox"
+          }
+        ]
+      },
+      {
+        "acronym": "PF",
+        "name": "Perfect",
+        "description": "SS or quit.",
+        "freemod": true,
+        "incompatible": [
+          "NF",
+          "SD",
+          "AC",
+          "CN"
+        ],
+        "settings": [
+          {
+            "acronym": "PF",
+            "rulesetId": 3,
+            "name": "require_perfect_hits",
+            "type": "boolean",
+            "label": "Require perfect hits",
+            "description": "",
+            "nullable": false,
+            "defaultValue": false,
+            "control": "checkbox"
+          },
+          {
+            "acronym": "PF",
+            "rulesetId": 3,
+            "name": "restart",
+            "type": "boolean",
+            "label": "Restart on fail",
+            "description": "Automatically restarts when failed.",
+            "nullable": false,
+            "defaultValue": true,
+            "control": "checkbox"
+          }
+        ]
+      },
+      {
+        "acronym": "DT",
+        "name": "Double Time",
+        "description": "Zoooooooooom...",
+        "freemod": false,
+        "incompatible": [
+          "HT",
+          "DC",
+          "DT",
+          "NC",
+          "WU",
+          "WD",
+          "AS"
+        ],
+        "settings": [
+          {
+            "acronym": "DT",
+            "rulesetId": 3,
+            "name": "speed_change",
+            "type": "number",
+            "label": "Speed increase",
+            "description": "The actual increase to apply",
+            "nullable": false,
+            "defaultValue": 1.5,
+            "minValue": 1.01,
+            "maxValue": 2,
+            "step": 0.01,
+            "control": "slider",
+            "wireType": "double"
+          },
+          {
+            "acronym": "DT",
+            "rulesetId": 3,
+            "name": "adjust_pitch",
+            "type": "boolean",
+            "label": "Adjust pitch",
+            "description": "Should pitch be adjusted with speed",
+            "nullable": false,
+            "defaultValue": false,
+            "control": "checkbox"
+          }
+        ]
+      },
+      {
+        "acronym": "NC",
+        "name": "Nightcore",
+        "description": "Uguuuuuuuu...",
+        "freemod": false,
+        "incompatible": [
+          "HT",
+          "DC",
+          "DT",
+          "NC",
+          "WU",
+          "WD",
+          "AS"
+        ],
+        "settings": [
+          {
+            "acronym": "NC",
+            "rulesetId": 3,
+            "name": "speed_change",
+            "type": "number",
+            "label": "Speed increase",
+            "description": "The actual increase to apply",
+            "nullable": false,
+            "defaultValue": 1.5,
+            "minValue": 1.01,
+            "maxValue": 2,
+            "step": 0.01,
+            "control": "slider",
+            "wireType": "double"
+          }
+        ]
+      },
+      {
+        "acronym": "FI",
+        "name": "Fade In",
+        "description": "Keys appear out of nowhere!",
+        "freemod": true,
+        "incompatible": [
+          "FI",
+          "HD",
+          "CO",
+          "FL"
+        ],
+        "settings": []
+      },
+      {
+        "acronym": "HD",
+        "name": "Hidden",
+        "description": "Keys fade out before you hit them!",
+        "freemod": true,
+        "incompatible": [
+          "FI",
+          "CO",
+          "FL"
+        ],
+        "settings": []
+      },
+      {
+        "acronym": "CO",
+        "name": "Cover",
+        "description": "Decrease the playfield's viewing area.",
+        "freemod": true,
+        "incompatible": [
+          "FI",
+          "HD",
+          "FL"
+        ],
+        "settings": [
+          {
+            "acronym": "CO",
+            "rulesetId": 3,
+            "name": "coverage",
+            "type": "number",
+            "label": "Coverage",
+            "description": "The proportion of playfield height that notes will be hidden for.",
+            "nullable": false,
+            "defaultValue": 0.5,
+            "minValue": 0.2,
+            "maxValue": 0.8,
+            "step": 0.1,
+            "control": "slider",
+            "wireType": "float32"
+          },
+          {
+            "acronym": "CO",
+            "rulesetId": 3,
+            "name": "direction",
+            "type": "string",
+            "label": "Direction",
+            "description": "The direction on which the cover is applied",
+            "nullable": false,
+            "defaultValue": "AlongScroll",
+            "options": [
+              {
+                "value": "AlongScroll",
+                "label": "Along scroll",
+                "wireValue": 0
+              },
+              {
+                "value": "AgainstScroll",
+                "label": "Against scroll",
+                "wireValue": 1
+              }
+            ],
+            "control": "select"
+          }
+        ]
+      },
+      {
+        "acronym": "FL",
+        "name": "Flashlight",
+        "description": "Restricted view area.",
+        "freemod": true,
+        "incompatible": [
+          "FI",
+          "HD",
+          "CO"
+        ],
+        "settings": [
+          {
+            "acronym": "FL",
+            "rulesetId": 3,
+            "name": "size_multiplier",
+            "type": "number",
+            "label": "Flashlight size",
+            "description": "Multiplier applied to the default flashlight size.",
+            "nullable": false,
+            "defaultValue": 1,
+            "minValue": 0.5,
+            "maxValue": 3,
+            "step": 0.1,
+            "control": "slider",
+            "wireType": "float32"
+          },
+          {
+            "acronym": "FL",
+            "rulesetId": 3,
+            "name": "combo_based_size",
+            "type": "boolean",
+            "label": "Change size based on combo",
+            "description": "Decrease the flashlight size as combo increases.",
+            "nullable": false,
+            "defaultValue": false,
+            "control": "checkbox"
+          }
+        ]
+      },
+      {
+        "acronym": "AC",
+        "name": "Accuracy Challenge",
+        "description": "Fail if your accuracy drops too low!",
+        "freemod": true,
+        "incompatible": [
+          "EZ",
+          "NF",
+          "PF",
+          "CN"
+        ],
+        "settings": [
+          {
+            "acronym": "AC",
+            "rulesetId": 3,
+            "name": "minimum_accuracy",
+            "type": "number",
+            "label": "Minimum accuracy",
+            "description": "Trigger a failure if your accuracy goes below this value.",
+            "nullable": false,
+            "defaultValue": 0.9,
+            "minValue": 0.6,
+            "maxValue": 0.999,
+            "step": 0.001,
+            "control": "slider",
+            "wireType": "double"
+          },
+          {
+            "acronym": "AC",
+            "rulesetId": 3,
+            "name": "accuracy_judge_mode",
+            "type": "string",
+            "label": "Accuracy mode",
+            "description": "The mode of accuracy that will trigger failure.",
+            "nullable": false,
+            "defaultValue": "MaximumAchievable",
+            "options": [
+              {
+                "value": "MaximumAchievable",
+                "label": "Maximum achievable",
+                "wireValue": 0
+              },
+              {
+                "value": "Standard",
+                "label": "Standard",
+                "wireValue": 1
+              }
+            ],
+            "control": "select"
+          },
+          {
+            "acronym": "AC",
+            "rulesetId": 3,
+            "name": "restart",
+            "type": "boolean",
+            "label": "Restart on fail",
+            "description": "Automatically restarts when failed.",
+            "nullable": false,
+            "defaultValue": false,
+            "control": "checkbox"
+          }
+        ]
+      },
+      {
+        "acronym": "RD",
+        "name": "Random",
+        "description": "Shuffle around the keys!",
+        "freemod": true,
+        "incompatible": [],
+        "settings": [
+          {
+            "acronym": "RD",
+            "rulesetId": 3,
+            "name": "seed",
+            "type": "number",
+            "label": "Seed",
+            "description": "Use a custom seed instead of a random one",
+            "nullable": true,
+            "minValue": -2147483648,
+            "step": 1,
+            "control": "number",
+            "wireType": "int32",
+            "maxValue": 2147483647
+          }
+        ]
+      },
+      {
+        "acronym": "DS",
+        "name": "Dual Stages",
+        "description": "Double the stages, double the fun!",
+        "freemod": true,
+        "incompatible": [],
+        "settings": []
+      },
+      {
+        "acronym": "MR",
+        "name": "Mirror",
+        "description": "Notes are flipped horizontally.",
+        "freemod": true,
+        "incompatible": [],
+        "settings": []
+      },
+      {
+        "acronym": "DA",
+        "name": "Difficulty Adjust",
+        "description": "Override a beatmap's difficulty settings.",
+        "freemod": true,
+        "incompatible": [
+          "EZ",
+          "HR"
+        ],
+        "settings": [
+          {
+            "acronym": "DA",
+            "rulesetId": 3,
+            "name": "overall_difficulty",
+            "type": "number",
+            "label": "Accuracy",
+            "description": "Override a beatmap's set OD.",
+            "nullable": true,
+            "defaultLabel": "map default",
+            "minValue": 0,
+            "maxValue": 10,
+            "extendedMaxValue": 15,
+            "step": 0.1,
+            "control": "slider",
+            "wireType": "float32",
+            "extendedMinValue": -15
+          },
+          {
+            "acronym": "DA",
+            "rulesetId": 3,
+            "name": "drain_rate",
+            "type": "number",
+            "label": "HP Drain",
+            "description": "Override a beatmap's set HP.",
+            "nullable": true,
+            "defaultLabel": "map default",
+            "minValue": 0,
+            "maxValue": 10,
+            "extendedMaxValue": 11,
+            "step": 0.1,
+            "control": "slider",
+            "wireType": "float32"
+          },
+          {
+            "acronym": "DA",
+            "rulesetId": 3,
+            "name": "extended_limits",
+            "type": "boolean",
+            "label": "Extended Limits",
+            "description": "Adjust difficulty beyond sane limits.",
+            "nullable": false,
+            "defaultValue": false,
+            "control": "checkbox"
+          }
+        ]
+      },
+      {
+        "acronym": "CL",
+        "name": "Classic",
+        "description": "Feeling nostalgic?",
+        "freemod": true,
+        "incompatible": [],
+        "settings": []
+      },
+      {
+        "acronym": "IN",
+        "name": "Invert",
+        "description": "Hold the keys. To the beat.",
+        "freemod": true,
+        "incompatible": [
+          "HO"
+        ],
+        "settings": []
+      },
+      {
+        "acronym": "CS",
+        "name": "Constant Speed",
+        "description": "No more tricky speed changes!",
+        "freemod": true,
+        "incompatible": [],
+        "settings": []
+      },
+      {
+        "acronym": "HO",
+        "name": "Hold Off",
+        "description": "Replaces all hold notes with normal notes.",
+        "freemod": true,
+        "incompatible": [
+          "NR",
+          "IN"
+        ],
+        "settings": []
+      },
+      {
+        "acronym": "1K",
+        "name": "One Key",
+        "description": "Play with one key.",
+        "freemod": true,
+        "incompatible": [
+          "2K",
+          "3K",
+          "4K",
+          "5K",
+          "6K",
+          "7K",
+          "8K",
+          "9K",
+          "10K"
+        ],
+        "settings": []
+      },
+      {
+        "acronym": "2K",
+        "name": "Two Keys",
+        "description": "Play with two keys.",
+        "freemod": true,
+        "incompatible": [
+          "1K",
+          "3K",
+          "4K",
+          "5K",
+          "6K",
+          "7K",
+          "8K",
+          "9K",
+          "10K"
+        ],
+        "settings": []
+      },
+      {
+        "acronym": "3K",
+        "name": "Three Keys",
+        "description": "Play with three keys.",
+        "freemod": true,
+        "incompatible": [
+          "1K",
+          "2K",
+          "4K",
+          "5K",
+          "6K",
+          "7K",
+          "8K",
+          "9K",
+          "10K"
+        ],
+        "settings": []
+      },
+      {
+        "acronym": "4K",
+        "name": "Four Keys",
+        "description": "Play with four keys.",
+        "freemod": true,
+        "incompatible": [
+          "1K",
+          "2K",
+          "3K",
+          "5K",
+          "6K",
+          "7K",
+          "8K",
+          "9K",
+          "10K"
+        ],
+        "settings": []
+      },
+      {
+        "acronym": "5K",
+        "name": "Five Keys",
+        "description": "Play with five keys.",
+        "freemod": true,
+        "incompatible": [
+          "1K",
+          "2K",
+          "3K",
+          "4K",
+          "6K",
+          "7K",
+          "8K",
+          "9K",
+          "10K"
+        ],
+        "settings": []
+      },
+      {
+        "acronym": "6K",
+        "name": "Six Keys",
+        "description": "Play with six keys.",
+        "freemod": true,
+        "incompatible": [
+          "1K",
+          "2K",
+          "3K",
+          "4K",
+          "5K",
+          "7K",
+          "8K",
+          "9K",
+          "10K"
+        ],
+        "settings": []
+      },
+      {
+        "acronym": "7K",
+        "name": "Seven Keys",
+        "description": "Play with seven keys.",
+        "freemod": true,
+        "incompatible": [
+          "1K",
+          "2K",
+          "3K",
+          "4K",
+          "5K",
+          "6K",
+          "8K",
+          "9K",
+          "10K"
+        ],
+        "settings": []
+      },
+      {
+        "acronym": "8K",
+        "name": "Eight Keys",
+        "description": "Play with eight keys.",
+        "freemod": true,
+        "incompatible": [
+          "1K",
+          "2K",
+          "3K",
+          "4K",
+          "5K",
+          "6K",
+          "7K",
+          "9K",
+          "10K"
+        ],
+        "settings": []
+      },
+      {
+        "acronym": "9K",
+        "name": "Nine Keys",
+        "description": "Play with nine keys.",
+        "freemod": true,
+        "incompatible": [
+          "1K",
+          "2K",
+          "3K",
+          "4K",
+          "5K",
+          "6K",
+          "7K",
+          "8K",
+          "10K"
+        ],
+        "settings": []
+      },
+      {
+        "acronym": "10K",
+        "name": "Ten Keys",
+        "description": "Play with ten keys.",
+        "freemod": true,
+        "incompatible": [
+          "1K",
+          "2K",
+          "3K",
+          "4K",
+          "5K",
+          "6K",
+          "7K",
+          "8K",
+          "9K"
+        ],
+        "settings": []
+      },
+      {
+        "acronym": "WU",
+        "name": "Wind Up",
+        "description": "Can you keep up?",
+        "freemod": false,
+        "incompatible": [
+          "HT",
+          "DC",
+          "DT",
+          "NC",
+          "WD",
+          "AS"
+        ],
+        "settings": [
+          {
+            "acronym": "WU",
+            "rulesetId": 3,
+            "name": "initial_rate",
+            "type": "number",
+            "label": "Initial rate",
+            "description": "The starting speed of the track",
+            "nullable": false,
+            "defaultValue": 1,
+            "minValue": 0.5,
+            "maxValue": 1.99,
+            "step": 0.01,
+            "control": "slider",
+            "wireType": "double"
+          },
+          {
+            "acronym": "WU",
+            "rulesetId": 3,
+            "name": "final_rate",
+            "type": "number",
+            "label": "Final rate",
+            "description": "The final speed to ramp to",
+            "nullable": false,
+            "defaultValue": 1.5,
+            "minValue": 0.51,
+            "maxValue": 2,
+            "step": 0.01,
+            "control": "slider",
+            "wireType": "double"
+          },
+          {
+            "acronym": "WU",
+            "rulesetId": 3,
+            "name": "adjust_pitch",
+            "type": "boolean",
+            "label": "Adjust pitch",
+            "description": "Should pitch be adjusted with speed",
+            "nullable": false,
+            "defaultValue": true,
+            "control": "checkbox"
+          }
+        ]
+      },
+      {
+        "acronym": "WD",
+        "name": "Wind Down",
+        "description": "Sloooow doooown...",
+        "freemod": false,
+        "incompatible": [
+          "HT",
+          "DC",
+          "DT",
+          "NC",
+          "WU",
+          "AS"
+        ],
+        "settings": [
+          {
+            "acronym": "WD",
+            "rulesetId": 3,
+            "name": "initial_rate",
+            "type": "number",
+            "label": "Initial rate",
+            "description": "The starting speed of the track",
+            "nullable": false,
+            "defaultValue": 1,
+            "minValue": 0.51,
+            "maxValue": 2,
+            "step": 0.01,
+            "control": "slider",
+            "wireType": "double"
+          },
+          {
+            "acronym": "WD",
+            "rulesetId": 3,
+            "name": "final_rate",
+            "type": "number",
+            "label": "Final rate",
+            "description": "The final speed to ramp to",
+            "nullable": false,
+            "defaultValue": 0.75,
+            "minValue": 0.5,
+            "maxValue": 1.99,
+            "step": 0.01,
+            "control": "slider",
+            "wireType": "double"
+          },
+          {
+            "acronym": "WD",
+            "rulesetId": 3,
+            "name": "adjust_pitch",
+            "type": "boolean",
+            "label": "Adjust pitch",
+            "description": "Should pitch be adjusted with speed",
+            "nullable": false,
+            "defaultValue": true,
+            "control": "checkbox"
+          }
+        ]
+      },
+      {
+        "acronym": "MU",
+        "name": "Muted",
+        "description": "Can you still feel the rhythm without music?",
+        "freemod": true,
+        "incompatible": [],
+        "settings": [
+          {
+            "acronym": "MU",
+            "rulesetId": 3,
+            "name": "inverse_muting",
+            "type": "boolean",
+            "label": "Start muted",
+            "description": "Increase volume as combo builds.",
+            "nullable": false,
+            "defaultValue": false,
+            "control": "checkbox"
+          },
+          {
+            "acronym": "MU",
+            "rulesetId": 3,
+            "name": "enable_metronome",
+            "type": "boolean",
+            "label": "Enable metronome",
+            "description": "Add a metronome beat to help you keep track of the rhythm.",
+            "nullable": false,
+            "defaultValue": true,
+            "control": "checkbox"
+          },
+          {
+            "acronym": "MU",
+            "rulesetId": 3,
+            "name": "mute_combo_count",
+            "type": "number",
+            "label": "Final volume at combo",
+            "description": "The combo count at which point the track reaches its final volume.",
+            "nullable": false,
+            "defaultValue": 100,
+            "minValue": 0,
+            "maxValue": 500,
+            "step": 1,
+            "control": "slider",
+            "wireType": "int32"
+          },
+          {
+            "acronym": "MU",
+            "rulesetId": 3,
+            "name": "affects_hit_sounds",
+            "type": "boolean",
+            "label": "Mute hit sounds",
+            "description": "Hit sounds are also muted alongside the track.",
+            "nullable": false,
+            "defaultValue": true,
+            "control": "checkbox"
+          }
+        ]
+      }
+    ]
+  }
+]
