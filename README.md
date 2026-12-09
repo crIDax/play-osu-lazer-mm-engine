@@ -11,7 +11,7 @@ This repository contains the open-source **osu!lazer referee bot package** (`@la
 ## What This Package Does
 
 - **Official osu!lazer Referee Transport:** Creates multiplayer rooms, manages seat reservations and spectator slots, sets playlist items and lazer mods, tracks live `Ready` state, reads server-authoritative scores, and closes finished rooms.
-- **Five osu! Disciplines:** Supports **osu!**, **osu!taiko**, **osu!catch**, **osu!mania 4K**, and **osu!mania 7K** with strict mod and settings validation.
+- **All Four osu! Game Modes:** Supports **osu!**, **osu!taiko**, **osu!catch**, and **osu!mania** (**4K** and **7K** ladders) with strict mod and settings validation.
 - **Official osu! API v2 and OAuth2 Client:** Handles OAuth2 token refresh, atomic token caching, paced beatmap metadata lookups, and rank reads.
 - **Per-Sender Outbound Rate Limiter:** Enforces a sliding window of `10 messages / 5 seconds` per sender with priority queuing, `429 Too Many Requests` backoff, and stale-message cancellation.
 - **Standalone Test Suite and Local Dry-Run:** Runs 14 test suites (304 unit tests) and an in-memory room lifecycle dry-run with no database, no `.env`, and no external tokens.
