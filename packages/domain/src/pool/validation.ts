@@ -264,7 +264,7 @@ export function validateMods<P extends ModdedPool>(pool: P): P {
     return pool;
 }
 
-// legacy/core.js:77-106. Limits named per Task 6 brief.
+// Pool structure and mod validation bounds.
 const MIN_MAP_COUNT = 9; // 8 maps + TB
 const MAX_POOL_NAME_LENGTH = 100;
 const DEFAULT_MAX_RATING = 10_000;

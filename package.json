@@ -6,15 +6,16 @@
     "type": "module",
     "packageManager": "pnpm@10.34.5",
     "engines": {
-        "node": ">=24"
+        "node": ">=22"
     },
     "scripts": {
         "dry-run": "tsx examples/dry-run.ts",
+        "live-verify": "tsx examples/live-verify.ts",
         "test": "vitest run",
         "test:watch": "vitest",
         "lint": "eslint .",
         "lint:fix": "eslint . --fix",
-        "lint:ts": "pnpm -r --if-present lint:ts",
+        "lint:ts": "pnpm -r --if-present lint:ts && tsc -p tsconfig.examples.json --noEmit",
         "lint:ci": "pnpm prettier:ci && pnpm lint && pnpm lint:ts",
         "prettier:fix": "prettier --write \"**/*.{js,mjs,ts,tsx,css}\"",
         "prettier:ci": "prettier --check \"**/*.{js,mjs,ts,tsx,css}\""

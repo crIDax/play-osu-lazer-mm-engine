@@ -1,6 +1,4 @@
 node_modules/
-.superpowers/
-.next/
 dist/
 coverage/
 pnpm-lock.yaml

@@ -211,7 +211,7 @@ describe('createOsuAuth', () => {
 
         await expect(auth.token()).rejects.toThrow(
             new DomainError(
-                'osu! OAuth HTTP 401; повторите вход через APL Ref, затем импортируйте новый token.json.'
+                'osu! OAuth HTTP 401; re-authenticate the referee OAuth session and import a fresh token.json.'
             )
         );
         await expect(auth.token()).resolves.toBe('fresh');
@@ -310,7 +310,7 @@ describe('createOsuAuth', () => {
         expect(cancel).toHaveBeenCalledOnce();
         expect(error).toEqual(
             new DomainError(
-                'osu! OAuth HTTP 401; повторите вход через APL Ref, затем импортируйте новый token.json.'
+                'osu! OAuth HTTP 401; re-authenticate the referee OAuth session and import a fresh token.json.'
             )
         );
         expect(String(error)).not.toContain(SECRET);

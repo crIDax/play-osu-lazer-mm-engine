@@ -47,10 +47,6 @@ export default defineConfig([
         }
     },
     {
-        files: ['apps/engine/src/**/*.ts'],
-        rules: { 'no-console': 'error' }
-    },
-    {
         files: ['packages/domain/src/**/*.ts'],
         ignores: ['**/test/**'],
         rules: {

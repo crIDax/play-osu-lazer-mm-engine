@@ -57,4 +57,18 @@ describe('FakeLazer', () => {
         ).rejects.toThrow(/does not exist/);
         await expect(lazer.close(1001)).rejects.toThrow(/does not exist/);
     });
+
+    it('enforces the concurrent owned room cap (default 4)', async () => {
+        const lazer = createFakeLazer();
+        const created: number[] = [];
+        for (let index = 0; index < 4; index += 1) {
+            created.push(await lazer.create(match));
+        }
+        await expect(lazer.create(match)).rejects.toThrow(
+            /Concurrent owned room cap reached \(max 4\)/
+        );
+        await lazer.close(created[0]!);
+        const fifth = await lazer.create(match);
+        expect(fifth).toBeGreaterThan(created[3]!);
+    });
 });

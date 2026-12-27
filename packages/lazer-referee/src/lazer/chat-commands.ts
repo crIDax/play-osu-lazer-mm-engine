@@ -3,12 +3,43 @@ const PANIC_PREFIX = '!panic';
 const INVITE_PATTERN = /^!invite$/i;
 const CHOICE_PATTERN = /^!(ban|pick|map)\s+(\S+)$/i;
 
+export const PANIC_REPLY_COOLDOWN_MS = 30_000;
+
 export type LobbyChoiceVerb = 'ban' | 'pick' | 'map';
 
 export type LobbyChatCommand =
     | { type: 'invite' }
     | { type: 'panic'; reason: string | null }
     | { type: 'choice'; code: string; verb?: LobbyChoiceVerb };
+
+export interface PanicCooldownGuard {
+    allow(lobbyKey: string, nowMs: number): boolean;
+    reset(lobbyKey: string): void;
+}
+
+export const createPanicCooldownGuard = (
+    cooldownMs = PANIC_REPLY_COOLDOWN_MS
+): PanicCooldownGuard => {
+    const lastReplyAt = new Map<string, number>();
+    return {
+        allow: (lobbyKey, nowMs) => {
+            for (const [key, timestamp] of lastReplyAt) {
+                if (nowMs - timestamp >= cooldownMs) {
+                    lastReplyAt.delete(key);
+                }
+            }
+            const previous = lastReplyAt.get(lobbyKey);
+            if (previous !== undefined && nowMs - previous < cooldownMs) {
+                return false;
+            }
+            lastReplyAt.set(lobbyKey, nowMs);
+            return true;
+        },
+        reset: (lobbyKey) => {
+            lastReplyAt.delete(lobbyKey);
+        }
+    };
+};
 
 const sanitizePanicReason = (raw: string): string | null => {
     const cleaned = raw

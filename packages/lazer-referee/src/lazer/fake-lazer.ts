@@ -1,3 +1,4 @@
+import { DEFAULT_MAX_CONCURRENT_ROOMS } from './live-lazer';
 import type { MatchTransport, RoomUser, TransportMatch } from './transport';
 
 interface FakeRoom {
@@ -5,7 +6,15 @@ interface FakeRoom {
     playlistIds: number[];
 }
 
-export const createFakeLazer = (): MatchTransport => {
+export interface FakeLazerOptions {
+    maxConcurrentRooms?: number;
+}
+
+export const createFakeLazer = (
+    options: FakeLazerOptions = {}
+): MatchTransport => {
+    const maxConcurrentRooms =
+        options.maxConcurrentRooms ?? DEFAULT_MAX_CONCURRENT_ROOMS;
     const rooms = new Map<number, FakeRoom>();
     let nextId = 1000;
     const requireRoom = (roomId: number) => {
@@ -21,6 +30,11 @@ export const createFakeLazer = (): MatchTransport => {
         refereeOsuId: 999_999,
         listRooms: async () => [...rooms.keys()],
         create: async (match: TransportMatch) => {
+            if (rooms.size >= maxConcurrentRooms) {
+                throw new Error(
+                    `Concurrent owned room cap reached (max ${String(maxConcurrentRooms)}).`
+                );
+            }
             const roomId = ++nextId;
             rooms.set(roomId, {
                 users: match.players.map(({ osuId }) => ({

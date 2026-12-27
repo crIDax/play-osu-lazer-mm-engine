@@ -1,13 +1,24 @@
-// Reproducible local dry-run of the osu!lazer referee transport,
-// 1v1 + 4-player FFA room lifecycles, !panic emergency handover parser,
-// and per-sender outbound message limiter.
+// Reproducible zero-config local dry-run of @lazer-mm/lazer-referee.
+// Demonstrates:
+//   A) 1v1 lobby lifecycle + !panic parser + 30s anti-spam cooldown
+//   B) 4-player FFA 6-slot room lifecycle + snake draft + DNF handling
+//   C) Read-only qualifier playlist reader (no mutations)
+//   D) Per-sender outbound message rate limiter (10 msg / 5s + stale skip)
+//   E) Concurrent owned room cap (default max 4 rooms)
 // Requires no .env, no tokens, and no external services.
 import { createRocFfa, reduceRocFfa } from '@lazer-mm/domain';
 import { offlinePool } from '@lazer-mm/domain/testing';
 import {
+    DEFAULT_MAX_CONCURRENT_ROOMS,
+    OSU_MESSAGE_LIMIT,
+    OSU_MESSAGE_WINDOW_MS,
+    OutboundMessageSkippedError,
+    PANIC_REPLY_COOLDOWN_MS,
     type TransportMatch,
     createFakeLazer,
     createOsuMessageLimiter,
+    createOsuMultiplayerReader,
+    createPanicCooldownGuard,
     minRoomSeats,
     parseLobbyChatCommand,
     planPlaylist,
@@ -25,21 +36,25 @@ const FFA_TB_BEATMAP_ID = 500_099;
 const SCORE_FIRST = 950_000;
 const SCORE_SECOND = 850_000;
 const SCORE_THIRD = 750_000;
+const QUALIFIER_ROOM_ID = 777_001;
+const QUALIFIER_ITEM_ID = 888_001;
+const BURST_WINDOW_MS = 120;
+const BURST_COUNT = 12;
+const DEMO_NOW_MS = 1_700_000_000_000;
+const REPEAT_PANIC_DELTA_MS = 5000;
 
 const log = (line: string) => {
     process.stdout.write(`${line}\n`);
 };
 
-const run1v1DryRun = async () => {
+const build1v1Match = (id: string): TransportMatch => {
     const pool = offlinePool('osu');
     const firstMap = pool.maps[0];
     if (!firstMap) {
         throw new Error('Offline pool fixture has no maps.');
     }
-
-    const transport = createFakeLazer();
-    const match: TransportMatch = {
-        id: 'dry-run-1v1-1',
+    return {
+        id,
         mode: 'osu',
         players: [
             { osuId: PLAYER_A_OSU_ID, name: 'PlayerA' },
@@ -55,8 +70,13 @@ const run1v1DryRun = async () => {
         picks: [firstMap.code],
         attempts: []
     };
+};
 
-    log('=== Scenario A: 1v1 Matchmaking / Tournament Lobby ===');
+const run1v1DryRun = async () => {
+    const match = build1v1Match('dry-run-1v1-1');
+    const transport = createFakeLazer();
+
+    log('=== Scenario A: 1v1 Matchmaking / Tournament Lobby & !panic ===');
     const planned = planPlaylist(match);
     log(`1. Planned ${String(planned.length)} playlist item(s) for 1v1.`);
 
@@ -73,33 +93,26 @@ const run1v1DryRun = async () => {
     match.playlistId = playlistId;
 
     const panicCommand = parseLobbyChatCommand('!panic opponent disconnected', {
-        mapCodes: pool.maps.map((map) => map.code)
+        mapCodes: match.pool.maps.map((map) => map.code)
     });
+    const panicGuard = createPanicCooldownGuard();
+    const firstAllowed = panicGuard.allow(match.id, DEMO_NOW_MS);
+    const repeatAllowed = panicGuard.allow(
+        match.id,
+        DEMO_NOW_MS + REPEAT_PANIC_DELTA_MS
+    );
+    const afterCooldownAllowed = panicGuard.allow(
+        match.id,
+        DEMO_NOW_MS + PANIC_REPLY_COOLDOWN_MS
+    );
     log(
-        `3. Parsed emergency handover command: ${JSON.stringify(panicCommand)} (pauses to human referee without aborting active play).`
+        `3. Parsed !panic: ${JSON.stringify(panicCommand)} | cooldown(${String(PANIC_REPLY_COOLDOWN_MS)}ms): first=${String(firstAllowed)}, +5s=${String(repeatAllowed)}, +30s=${String(afterCooldownAllowed)}.`
     );
-
-    const sent: string[] = [];
-    const limiter = createOsuMessageLimiter();
-    await limiter.enqueue(
-        async () => {
-            sent.push(
-                `Room #${String(roomId)} ready. First pick: ${firstMap.code} (item #${String(playlistId)}).`
-            );
-        },
-        { priority: 'prompt', senderOsuId: REFEREE_OSU_ID }
-    );
-    const metrics = limiter.metrics();
-    limiter.stop();
-    log(
-        `4. Outbound limiter sent ${String(metrics.sent)} message(s), delayed ${String(metrics.delayed)}, skipped ${String(metrics.skipped)}.`
-    );
-    for (const message of sent) {
-        log(`   -> ${message}`);
-    }
 
     await transport.close(roomId, match);
-    log('5. Closed 1v1 room cleanly.\n');
+    log(
+        `4. Closed 1v1 room #${String(roomId)} (playlist item #${String(playlistId)}) cleanly.\n`
+    );
 };
 
 const run4PlayerFfaDryRun = async () => {
@@ -152,7 +165,7 @@ const run4PlayerFfaDryRun = async () => {
         playerCount: ffaPlayers.length
     });
     log(
-        `1. Planned ${String(seatCount)}-slot FFA room (4 players in slots 0..3, referee in slot 4, spectator/guest starting at slot ${String(spectatorOffset)}).`
+        `1. Planned ${String(seatCount)}-slot FFA room (4 players in slots 0..3, referee in slot 4, spectator/guest at slot ${String(spectatorOffset)}).`
     );
 
     const transport = createFakeLazer();
@@ -202,13 +215,167 @@ const run4PlayerFfaDryRun = async () => {
     );
 
     await transport.close(roomId, match);
-    log('4. Closed 4-player FFA room cleanly.');
+    log('4. Closed 4-player FFA room cleanly.\n');
+};
+
+const runReadOnlyQualifierDryRun = async () => {
+    log('=== Scenario C: Read-Only Qualifier Playlist Reader ===');
+    const calls: string[] = [];
+    const reader = createOsuMultiplayerReader({
+        pageDelayMs: 0,
+        api: {
+            request: async (path) => {
+                calls.push(`GET ${path}`);
+                if (path === `/rooms/${String(QUALIFIER_ROOM_ID)}`) {
+                    return {
+                        id: QUALIFIER_ROOM_ID,
+                        name: 'ROC 2026 Qualifiers',
+                        starts_at: '2027-02-08T12:00:00Z',
+                        ends_at: '2027-02-14T21:00:00Z',
+                        max_attempts: 3,
+                        playlist: [
+                            {
+                                id: QUALIFIER_ITEM_ID,
+                                room_id: QUALIFIER_ROOM_ID,
+                                beatmap_id: FFA_FIRST_BEATMAP_ID,
+                                ruleset_id: 0,
+                                required_mods: [],
+                                allowed_mods: []
+                            }
+                        ]
+                    };
+                }
+                return {
+                    total: 2,
+                    cursor_string: null,
+                    scores: [
+                        {
+                            id: 1,
+                            room_id: QUALIFIER_ROOM_ID,
+                            playlist_item_id: QUALIFIER_ITEM_ID,
+                            beatmap_id: FFA_FIRST_BEATMAP_ID,
+                            user_id: PLAYER_A_OSU_ID,
+                            ruleset_id: 0,
+                            total_score: SCORE_FIRST,
+                            passed: true,
+                            ended_at: '2027-02-09T18:00:00Z',
+                            mods: []
+                        },
+                        {
+                            id: 2,
+                            room_id: QUALIFIER_ROOM_ID,
+                            playlist_item_id: QUALIFIER_ITEM_ID,
+                            beatmap_id: FFA_FIRST_BEATMAP_ID,
+                            user_id: PLAYER_B_OSU_ID,
+                            ruleset_id: 0,
+                            total_score: SCORE_SECOND,
+                            passed: true,
+                            ended_at: '2027-02-09T18:05:00Z',
+                            mods: []
+                        }
+                    ]
+                };
+            }
+        }
+    });
+
+    const room = await reader.getRoom(QUALIFIER_ROOM_ID);
+    const scores = await reader.getPlaylistScores(
+        QUALIFIER_ROOM_ID,
+        QUALIFIER_ITEM_ID
+    );
+    log(
+        `1. Read "${room.name}" (${String(room.playlist.length)} item) and ${String(scores.length)} score(s) via strictly GET-only calls:`
+    );
+    for (const call of calls) {
+        log(`   -> ${call}`);
+    }
+    log('');
+};
+
+const runRateLimiterBurstDryRun = async () => {
+    log(
+        `=== Scenario D: Outbound Message Rate Limiter (${String(OSU_MESSAGE_LIMIT)} msg / ${String(OSU_MESSAGE_WINDOW_MS)}ms) ===`
+    );
+    // Use a fast 120ms window in the demo so the burst finishes instantaneously
+    // while exercising the exact sliding-window scheduler and stale-message cancellation.
+    const limiter = createOsuMessageLimiter({
+        maxMessages: OSU_MESSAGE_LIMIT,
+        windowMs: BURST_WINDOW_MS
+    });
+
+    const tasks: Promise<unknown>[] = [];
+    for (let index = 0; index < BURST_COUNT; index += 1) {
+        tasks.push(
+            limiter.enqueue(async () => {}, {
+                priority: index === BURST_COUNT - 1 ? 'prompt' : 'status',
+                senderOsuId: REFEREE_OSU_ID
+            })
+        );
+    }
+    const staleReminder = limiter
+        .enqueue(async () => {}, {
+            priority: 'reminder',
+            senderOsuId: REFEREE_OSU_ID,
+            isFresh: () => false
+        })
+        .catch((error: unknown) => {
+            if (error instanceof OutboundMessageSkippedError) {
+                return 'skipped';
+            }
+            throw error;
+        });
+
+    await Promise.all([...tasks, staleReminder]);
+    const metrics = limiter.metrics();
+    limiter.stop();
+    if (
+        metrics.sent !== BURST_COUNT ||
+        metrics.delayed < BURST_COUNT - OSU_MESSAGE_LIMIT ||
+        metrics.skipped !== 1
+    ) {
+        throw new Error(
+            `Unexpected rate-limiter burst metrics: ${JSON.stringify(metrics)}`
+        );
+    }
+    log(
+        `1. Enqueued ${String(BURST_COUNT)} messages + 1 stale reminder (cap ${String(OSU_MESSAGE_LIMIT)} / window) -> sent=${String(metrics.sent)}, queuedForNextWindow=${String(metrics.delayed)}, staleSkipped=${String(metrics.skipped)}, maxDelayMs=${String(metrics.maxDelayMs)}.\n`
+    );
+};
+
+const runRoomCapDryRun = async () => {
+    log(
+        `=== Scenario E: Concurrent Owned Room Cap (max ${String(DEFAULT_MAX_CONCURRENT_ROOMS)}) ===`
+    );
+    const transport = createFakeLazer();
+    const roomIds: number[] = [];
+    for (let index = 0; index < DEFAULT_MAX_CONCURRENT_ROOMS; index += 1) {
+        roomIds.push(
+            await transport.create(build1v1Match(`cap-${String(index)}`))
+        );
+    }
+    let rejectedReason = 'none';
+    try {
+        await transport.create(build1v1Match('cap-overflow'));
+    } catch (error) {
+        rejectedReason = error instanceof Error ? error.message : String(error);
+    }
+    log(
+        `1. Opened ${String(roomIds.length)} rooms -> 5th room rejected: "${rejectedReason}".`
+    );
+    for (const roomId of roomIds) {
+        await transport.close(roomId);
+    }
+    log('2. Closed all rooms cleanly.');
 };
 
 const main = async () => {
     await run1v1DryRun();
     await run4PlayerFfaDryRun();
-    log('\nDry-run complete.');
+    await runReadOnlyQualifierDryRun();
+    await runRateLimiterBurstDryRun();
+    await runRoomCapDryRun();
+    log('\nAll 5 audit dry-run scenarios passed.');
 };
 
 await main();

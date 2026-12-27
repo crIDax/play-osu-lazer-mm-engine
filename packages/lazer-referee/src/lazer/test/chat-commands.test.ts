@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+    PANIC_REPLY_COOLDOWN_MS,
+    createPanicCooldownGuard,
     isDirectMessageChatCommand,
     parseLobbyChatCommand
 } from '../chat-commands';
@@ -68,5 +70,21 @@ describe('lobby chat command parser', () => {
         expect(
             parseLobbyChatCommand('hello', { mapCodes: ['NM1', 'NM3'] })
         ).toBeNull();
+    });
+
+    it('rate-limits repeated !panic replies per lobby with a 30s anti-spam cooldown', () => {
+        const guard = createPanicCooldownGuard();
+        expect(guard.allow('match-1', 1000)).toBe(true);
+        expect(guard.allow('match-1', 1000 + PANIC_REPLY_COOLDOWN_MS - 1)).toBe(
+            false
+        );
+        expect(guard.allow('match-2', 2000)).toBe(true);
+        expect(guard.allow('match-1', 1000 + PANIC_REPLY_COOLDOWN_MS)).toBe(
+            true
+        );
+        guard.reset('match-1');
+        expect(guard.allow('match-1', 1000 + PANIC_REPLY_COOLDOWN_MS + 1)).toBe(
+            true
+        );
     });
 });

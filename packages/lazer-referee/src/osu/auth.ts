@@ -31,7 +31,7 @@ const OWNER_ONLY = 0o600;
 export interface OsuCredentials {
     clientId: number;
     clientSecret: string;
-    // Seed token.json from APL Ref; read, never written.
+    // Initial OAuth token seed file; read-only, never mutated in place.
     sourceTokenFile: string;
     // Writable; the refreshed token is cached here.
     dataDirectory: string;
@@ -151,7 +151,7 @@ const ensureRefreshAccepted = async (response: Response) => {
     const retryable = retryableStatus(response);
     const ErrorType = retryable ? RetryableOsuApiError : DomainError;
     const failure = new ErrorType(
-        `osu! OAuth HTTP ${response.status}${retryable ? '' : '; повторите вход через APL Ref, затем импортируйте новый token.json.'}`
+        `osu! OAuth HTTP ${response.status}${retryable ? '' : '; re-authenticate the referee OAuth session and import a fresh token.json.'}`
     );
     try {
         // Frees the socket now instead of at garbage collection.
@@ -368,7 +368,7 @@ const replaceStoredToken = async (
         expiresAt === undefined ||
             expiresAt * MS_PER_SECOND >
                 options.clock().getTime() + EXPIRY_MARGIN_MS,
-        'Вставленный access_token уже истёк. Повторите вход в APL Ref и вставьте свежий token.json.'
+        'The provided access_token has already expired. Re-authenticate the referee OAuth session and import a fresh token.json.'
     );
     const identity = await verifyOsuAccessToken(
         options,

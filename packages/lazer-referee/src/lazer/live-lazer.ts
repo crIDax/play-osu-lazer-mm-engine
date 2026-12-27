@@ -76,6 +76,7 @@ const MIN_ROOM_SEATS = 4;
 const SPECTATOR_JOIN_GRACE_MS = 10_000;
 const MAX_PLAYLIST_ITEMS = 50;
 const MAX_ROOM_NAME = 200;
+export const DEFAULT_MAX_CONCURRENT_ROOMS = 4;
 const inventoryFailureType = (stage: RuntimeDiagnostic['stage']) =>
     ['validate-inventory', 'validate-room'].includes(stage ?? '')
         ? 'invalid-response'
@@ -155,6 +156,7 @@ type LiveLazerOptions = {
     socketFactory?: SocketFactory;
     commandPaceMs?: number;
     messageLimiter?: OsuMessageLimiter;
+    maxConcurrentRooms?: number;
 };
 
 const parseRoom = (
@@ -476,6 +478,8 @@ class LiveLazerSession {
     private readonly hub;
     private readonly chat;
     private readonly messageLimiter: OsuMessageLimiter;
+    private readonly maxConcurrentRooms: number;
+    private pendingRoomCreates = 0;
     private selfOsuId?: number;
     private inventory:
         | { ids: readonly number[]; observedAt: number; generation: number }
@@ -487,6 +491,13 @@ class LiveLazerSession {
     private readonly log: (message: string, error?: DiagnosticFailure) => void;
 
     constructor(private readonly options: LiveLazerOptions) {
+        this.maxConcurrentRooms =
+            options.maxConcurrentRooms ?? DEFAULT_MAX_CONCURRENT_ROOMS;
+        ensure(
+            Number.isInteger(this.maxConcurrentRooms) &&
+                this.maxConcurrentRooms >= 1,
+            'maxConcurrentRooms must be a positive integer.'
+        );
         this.log = options.log ?? (() => {});
         this.hub = createHubSession({ ...options, log: this.log });
         this.chat = createChatSession({
@@ -1878,7 +1889,42 @@ class LiveLazerSession {
             });
     }
 
+    private activeOwnedRoomCount(): number {
+        let count = 0;
+        for (const roomId of this.rooms.keys()) {
+            const owner = this.roomOwners.get(roomId);
+            if (
+                owner === undefined ||
+                !('ownerOsuId' in owner) ||
+                this.selfOsuId === undefined ||
+                owner.ownerOsuId === this.selfOsuId
+            ) {
+                count += 1;
+            }
+        }
+        return count;
+    }
+
+    private assertRoomCap(): void {
+        ensure(
+            this.activeOwnedRoomCount() + this.pendingRoomCreates <
+                this.maxConcurrentRooms,
+            `Concurrent owned room cap reached (max ${String(this.maxConcurrentRooms)}).`
+        );
+    }
+
+    private async makeRoom(request: unknown) {
+        this.assertRoomCap();
+        this.pendingRoomCreates += 1;
+        try {
+            return await this.invoke('MakeRoom', request);
+        } finally {
+            this.pendingRoomCreates -= 1;
+        }
+    }
+
     private async create(match: TransportMatch) {
+        this.assertRoomCap();
         const map = match.pool.maps.find((candidate) => !candidate.tb);
         ensure(map !== undefined, 'В пуле нет карты для создания комнаты.');
         const layout = roomSeatLayout(match);
@@ -1900,16 +1946,22 @@ class LiveLazerSession {
                 max_participants: getRoomSeatCount(layout)
             });
         const generation = this.hub.generation;
-        const room = parseRoom(await this.invoke('MakeRoom', request), {
-            initialState: 'Open'
-        });
-        ensure(
-            this.hub.connected && this.hub.generation === generation,
-            'Связь с lazer изменилась во время создания комнаты.'
-        );
-        this.storeRoom(room);
-        this.joinedGeneration.set(room.room_id, generation);
-        this.rememberRoomOwner(room.room_id, this.selfOsuId);
+        this.pendingRoomCreates += 1;
+        let room: Room;
+        try {
+            room = parseRoom(await this.invoke('MakeRoom', request), {
+                initialState: 'Open'
+            });
+            ensure(
+                this.hub.connected && this.hub.generation === generation,
+                'Связь с lazer изменилась во время создания комнаты.'
+            );
+            this.storeRoom(room);
+            this.joinedGeneration.set(room.room_id, generation);
+            this.rememberRoomOwner(room.room_id, this.selfOsuId);
+        } finally {
+            this.pendingRoomCreates -= 1;
+        }
         await this.waitForInventory(
             (rooms) => rooms.includes(room.room_id),
             'Сервер не подтвердил создание комнаты.'
@@ -2524,6 +2576,7 @@ class LiveLazerSession {
             'Сервер не подтвердил закрытие комнаты.'
         );
         this.rooms.delete(roomId);
+        this.roomOwners.delete(roomId);
         this.gameplay.delete(roomId);
         this.countdowns.delete(roomId);
         this.spectatorInvites.delete(roomId);
@@ -3044,7 +3097,7 @@ class LiveLazerSession {
                 this.listeners.add(listener);
                 return () => this.listeners.delete(listener);
             },
-            makeRoom: (request: unknown) => this.invoke('MakeRoom', request),
+            makeRoom: (request: unknown) => this.makeRoom(request),
             joinRoom: (roomId: number) => this.invoke('JoinRoom', roomId),
             closeRoom: (roomId: number) => this.invoke('CloseRoom', roomId),
             changeRoomSettings: (roomId: number, request: unknown) =>
