@@ -42,22 +42,40 @@ interface Cached<T> {
 }
 
 // legacy/editor-server.js metadata(), metadataBatch() and attributes().
+const MAX_CACHE_ENTRIES = 1000;
+
 // Answers are copies: a caller may mutate them (verifyPool does).
 export const createPoolMetadata = ({
     osu,
     pace,
     clock
 }: PoolMetadataOptions): PoolMetadata => {
-    // ponytail: unbounded like the MVP's caches; an LRU once editors look
-    // up thousands of maps between restarts.
     const maps = new Map<number, Cached<BeatmapMetadata>>();
     const attributes = new Map<string, Cached<BeatmapAttributes>>();
     const fresh = <T>(entry: Cached<T> | undefined): entry is Cached<T> =>
         entry !== undefined && clock().getTime() - entry.at < CACHE_MS;
+    const boundedSet = <K, V>(
+        cache: Map<K, Cached<V>>,
+        { key, entry }: { key: K; entry: Cached<V> }
+    ) => {
+        if (!cache.has(key) && cache.size >= MAX_CACHE_ENTRIES) {
+            for (const [existingKey, existing] of cache) {
+                if (!fresh(existing)) cache.delete(existingKey);
+            }
+            const oldest = cache.keys().next().value;
+            if (cache.size >= MAX_CACHE_ENTRIES && oldest !== undefined) {
+                cache.delete(oldest);
+            }
+        }
+        cache.set(key, entry);
+    };
     const remember = (answer: OsuBeatmap) => {
         const now = clock();
         const value = metadataFromApi(answer, now);
-        maps.set(answer.id, { value, at: now.getTime() });
+        boundedSet(maps, {
+            key: answer.id,
+            entry: { value, at: now.getTime() }
+        });
 
         return value;
     };
@@ -112,7 +130,10 @@ export const createPoolMetadata = ({
             const value = await pace(() =>
                 osu.beatmapAttributes(beatmapId, request)
             );
-            attributes.set(key, { value, at: clock().getTime() });
+            boundedSet(attributes, {
+                key,
+                entry: { value, at: clock().getTime() }
+            });
 
             return structuredClone(value);
         }

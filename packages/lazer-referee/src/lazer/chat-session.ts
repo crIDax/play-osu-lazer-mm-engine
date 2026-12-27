@@ -2,6 +2,7 @@ import WebSocket from 'ws';
 import { z } from 'zod';
 
 import type { OsuAuth } from '../osu';
+import { isDirectMessageChatCommand } from './chat-commands';
 import { type ChatMessage, chatMessageSchema } from './wire';
 
 const ENDPOINT = 'wss://notify.ppy.sh';
@@ -55,13 +56,17 @@ class ChatSessionOwner {
     private connecting: Promise<boolean> | undefined;
     private stopped = false;
     private requiresLogin = false;
+    private lastToken: string | undefined;
+    private loggedOutToken: string | undefined;
+    private refreshedLoggedOutToken: string | undefined;
     private isConnected = false;
     private error: string | undefined;
     private cleanup: (() => void) | undefined;
 
     constructor(
         private readonly options: {
-            auth: OsuAuth;
+            auth: Pick<OsuAuth, 'token'> &
+                Partial<Pick<OsuAuth, 'forceRefresh'>>;
             clock: () => Date;
             signal?: AbortSignal;
             socketFactory?: SocketFactory;
@@ -121,6 +126,7 @@ class ChatSessionOwner {
         const packet = readChatPacket(data);
         if (packet.logout) {
             this.requiresLogin = true;
+            this.loggedOutToken = this.lastToken;
             this.isConnected = false;
             this.error = 'Чат osu!: требуется повторный вход';
             this.options.onLogout();
@@ -136,7 +142,7 @@ class ChatSessionOwner {
             const roomId = this.options.roomForChannel(message.channel_id);
             if (
                 roomId !== undefined ||
-                /^!invite$/i.test(message.content.trim())
+                isDirectMessageChatCommand(message.content)
             )
                 this.options.onMessage(message, roomId);
         }
@@ -179,6 +185,13 @@ class ChatSessionOwner {
                 callback: ((error: Error) => {
                     if (!this.current(socket, generation)) return;
                     this.error = error.message;
+                    if (
+                        /\b401\b|unauthorized/i.test(error.message) &&
+                        this.lastToken !== undefined
+                    ) {
+                        this.requiresLogin = true;
+                        this.loggedOutToken = this.lastToken;
+                    }
                     socket.terminate();
                 }) as (...arguments_: never[]) => void
             }),
@@ -202,25 +215,87 @@ class ChatSessionOwner {
         };
     }
 
+    resetAuthState() {
+        this.requiresLogin = false;
+        this.loggedOutToken = undefined;
+        this.refreshedLoggedOutToken = undefined;
+        this.nextConnectAt = 0;
+        this.error = undefined;
+    }
+
+    private terminateSocket(
+        socket: ChatSocket,
+        { always = false }: { always?: boolean } = {}
+    ) {
+        this.cleanup?.();
+        this.cleanup = undefined;
+        // ws 8.x emits 'error' on nextTick when terminating a CONNECTING socket;
+        // attach a no-op sink after cleanup so it never becomes an uncaught exception.
+        socket.on('error', () => {});
+        if (always || socket.readyState < WebSocket.CLOSING) socket.terminate();
+    }
+
+    async reconnect(): Promise<boolean> {
+        if (this.stopped || this.options.signal?.aborted) return false;
+        this.resetAuthState();
+        this.generation++;
+        this.isConnected = false;
+        const socket = this.socket;
+        if (socket) {
+            this.terminateSocket(socket);
+            this.socket = undefined;
+        }
+        if (this.connecting) {
+            await this.connecting.catch(() => {});
+        }
+        return this.connect();
+    }
+
     async connect(): Promise<boolean> {
-        if (
-            this.stopped ||
-            this.options.signal?.aborted ||
-            this.requiresLogin ||
-            this.connecting
-        )
+        if (this.stopped || this.options.signal?.aborted || this.connecting)
             return false;
         if (this.now() < this.nextConnectAt) return false;
         this.nextConnectAt = this.now() + CHAT_RETRY_MS;
         const generation = ++this.generation;
         const pending = (async () => {
-            const token = await this.options.auth.token();
+            let token = await this.options.auth.token();
             if (
                 this.stopped ||
                 this.options.signal?.aborted ||
                 generation !== this.generation
             )
                 return false;
+            if (
+                this.requiresLogin &&
+                this.loggedOutToken !== undefined &&
+                token === this.loggedOutToken &&
+                this.refreshedLoggedOutToken !== this.loggedOutToken &&
+                this.options.auth.forceRefresh
+            ) {
+                const staleToken = this.loggedOutToken;
+                token = await this.options.auth.forceRefresh(staleToken);
+                this.refreshedLoggedOutToken = staleToken;
+                if (
+                    this.stopped ||
+                    this.options.signal?.aborted ||
+                    generation !== this.generation
+                )
+                    return false;
+            }
+            if (
+                this.requiresLogin &&
+                (this.loggedOutToken === undefined ||
+                    token === this.loggedOutToken)
+            )
+                return false;
+            this.requiresLogin = false;
+            this.loggedOutToken = undefined;
+            this.refreshedLoggedOutToken = undefined;
+            this.lastToken = token;
+            if (this.socket) {
+                this.terminateSocket(this.socket);
+                this.socket = undefined;
+            }
             const socket = this.options.socketFactory
                 ? this.options.socketFactory(ENDPOINT, {
                       headers: { Authorization: `Bearer ${token}` },
@@ -243,8 +318,7 @@ class ChatSessionOwner {
     }
 
     async maintain() {
-        if (this.stopped || this.options.signal?.aborted || this.requiresLogin)
-            return;
+        if (this.stopped || this.options.signal?.aborted) return;
         if (this.socket && this.socket.readyState < WebSocket.CLOSING) {
             if (
                 this.isConnected &&
@@ -259,7 +333,16 @@ class ChatSessionOwner {
             }
             return;
         }
-        await this.connect();
+        try {
+            await this.connect();
+        } catch (error) {
+            this.isConnected = false;
+            this.error =
+                error instanceof Error
+                    ? error.message
+                    : 'Соединение чата недоступно';
+            this.options.onOffline(this.error);
+        }
     }
 
     async disconnect() {
@@ -268,13 +351,9 @@ class ChatSessionOwner {
         this.generation++;
         this.isConnected = false;
         const socket = this.socket;
-        if (socket) {
-            this.cleanup?.();
-            this.cleanup = undefined;
-            socket.terminate();
-        }
+        if (socket) this.terminateSocket(socket, { always: true });
         this.socket = undefined;
-        await this.connecting;
+        await this.connecting?.catch(() => {});
     }
 }
 

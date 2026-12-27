@@ -21,10 +21,8 @@ export class StartInterruptedError extends Error {
 export interface TransportMatch {
     id: string;
     mode: Mode;
-    players: readonly [
-        { osuId: number; name: string },
-        { osuId: number; name: string }
-    ];
+    players: readonly { osuId: number; name: string }[];
+    activePlayerOsuIds?: readonly number[];
     pool: Pool;
     roomId: number | null;
     externalRoomOwnerOsuId?: number;
@@ -33,7 +31,8 @@ export interface TransportMatch {
     current: string | null;
     playlistId: number | null;
     roomName: string;
-    score: readonly [number, number];
+    score: readonly number[];
+    tieAllowed?: boolean;
     bans: readonly string[];
     picks: readonly string[];
     attempts: readonly {

@@ -19,7 +19,9 @@ import {
 import { RetryableOsuApiError, retryableStatus } from './api';
 
 const OAUTH_URL = 'https://osu.ppy.sh/oauth/token';
+const OSU_ME_URL = 'https://osu.ppy.sh/api/v2/me';
 const OAUTH_TIMEOUT_MS = 20_000;
+const MS_PER_SECOND = 1000;
 // A token this close to expiry is refreshed first.
 const EXPIRY_MARGIN_MS = 120_000;
 const CACHED_TOKEN_FILE = 'osu-token.json';
@@ -244,16 +246,26 @@ const refresh = async (
     }
 };
 
-const loadToken = async (options: OsuAuthOptions) => {
+const loadToken = async (
+    options: OsuAuthOptions,
+    {
+        forceRefresh = false,
+        failedToken
+    }: { forceRefresh?: boolean; failedToken?: string } = {}
+) => {
     if (options.signal?.aborted)
         throw new DOMException('osu! OAuth aborted', 'AbortError');
     const token = await readStoredToken(options.credentials);
     if (options.signal?.aborted)
         throw new DOMException('osu! OAuth aborted', 'AbortError');
     const expiresAt = expiresAtSeconds(token);
-    if (
+    const tokenFresh =
         expiresAt !== undefined &&
-        expiresAt * 1000 > options.clock().getTime() + EXPIRY_MARGIN_MS
+        expiresAt * 1000 > options.clock().getTime() + EXPIRY_MARGIN_MS;
+    if (
+        tokenFresh &&
+        (!forceRefresh ||
+            (failedToken !== undefined && token.access_token !== failedToken))
     ) {
         return token.access_token;
     }
@@ -265,18 +277,197 @@ const loadToken = async (options: OsuAuthOptions) => {
     return refresh(options, token.refresh_token);
 };
 
+const replaceableTokenSchema = z.looseObject({
+    access_token: z.string().min(1),
+    refresh_token: z.string().min(1),
+    expires_at: z.number().optional()
+});
+
+const osuIdentitySchema = z.object({
+    id: z.number().int().positive(),
+    username: z.string().min(1)
+});
+
+export interface ReplacedOsuToken {
+    osuId: number;
+    username: string;
+    expiresAt: string | null;
+}
+
+const parseDomainJson = (text: string, message: string): unknown => {
+    try {
+        return JSON.parse(text.replace(/^\uFEFF/, ''));
+    } catch {
+        throw new DomainError(message);
+    }
+};
+
+const verifyOsuAccessToken = async (
+    options: Pick<OsuAuthOptions, 'fetch' | 'signal'>,
+    accessToken: string
+): Promise<{ id: number; username: string }> => {
+    const timeout = AbortSignal.timeout(OAUTH_TIMEOUT_MS);
+    const requestSignal = options.signal
+        ? AbortSignal.any([options.signal, timeout])
+        : timeout;
+    const response = await options
+        .fetch(OSU_ME_URL, {
+            method: 'GET',
+            headers: {
+                Authorization: `Bearer ${accessToken}`,
+                Accept: 'application/json'
+            },
+            signal: requestSignal
+        })
+        .catch(() => {
+            if (options.signal?.aborted)
+                throw refreshAbortError(options.signal, timeout);
+            if (timeout.aborted)
+                throw new DomainError(
+                    'Таймаут проверки токена через osu! API (/api/v2/me).'
+                );
+            throw new DomainError(
+                'Не удалось проверить токен через osu! API (/api/v2/me).'
+            );
+        });
+    if (!response.ok) {
+        const failure = new DomainError(
+            `osu! API отклонил новый токен (HTTP ${response.status}).`
+        );
+        try {
+            await response.body?.cancel();
+        } catch {
+            throw failure;
+        }
+        throw failure;
+    }
+    const text = await response.text().catch(() => {
+        throw new DomainError('Не удалось прочитать ответ osu! API /me.');
+    });
+    const parsed = osuIdentitySchema.safeParse(
+        parseDomainJson(text, 'osu! API /me вернул некорректный JSON.')
+    );
+    ensure(parsed.success, 'osu! API /me не подтвердил аккаунт рефери.');
+    return parsed.data;
+};
+
+const replaceStoredToken = async (
+    options: OsuAuthOptions,
+    rawJson: string
+): Promise<ReplacedOsuToken> => {
+    const parsed = replaceableTokenSchema.safeParse(
+        parseDomainJson(rawJson, 'Некорректный JSON в token.json.')
+    );
+    ensure(
+        parsed.success,
+        'В token.json должны быть непустые поля access_token и refresh_token.'
+    );
+    const candidate = parsed.data;
+    const expiresAt = expiresAtSeconds(candidate);
+    ensure(
+        expiresAt === undefined ||
+            expiresAt * MS_PER_SECOND >
+                options.clock().getTime() + EXPIRY_MARGIN_MS,
+        'Вставленный access_token уже истёк. Повторите вход в APL Ref и вставьте свежий token.json.'
+    );
+    const identity = await verifyOsuAccessToken(
+        options,
+        candidate.access_token
+    );
+    await writeCachedToken(options.credentials.dataDirectory, candidate);
+    emitDiagnostic(options.diagnostic, {
+        event: 'osu.oauth.token.replaced',
+        stage: 'cache-write'
+    });
+    return {
+        osuId: identity.id,
+        username: identity.username,
+        expiresAt:
+            expiresAt === undefined
+                ? null
+                : new Date(expiresAt * MS_PER_SECOND).toISOString()
+    };
+};
+
 // legacy/lazer.js OsuAuth. Concurrent callers share one load, so a token
 // is refreshed once, not once per request.
 export const createOsuAuth = (options: OsuAuthOptions) => {
     let pending: Promise<string> | undefined;
+    let forcePending: Promise<string> | undefined;
+    let replacing: Promise<unknown> | undefined;
+
+    const waitForReplacing = async () => {
+        if (!replacing) return;
+        try {
+            await replacing;
+        } catch {
+            // A rejected replacement left the previous token intact.
+        }
+    };
 
     return {
         token: (): Promise<string> => {
-            pending ??= loadToken(options).finally(() => {
+            if (forcePending) return forcePending;
+            pending ??= (async () => {
+                await waitForReplacing();
+                return loadToken(options);
+            })().finally(() => {
                 pending = undefined;
             });
 
             return pending;
+        },
+        forceRefresh: (failedToken?: string): Promise<string> => {
+            forcePending ??= (async () => {
+                await waitForReplacing();
+                if (pending) {
+                    try {
+                        const existing = await pending;
+                        if (
+                            failedToken !== undefined &&
+                            existing !== failedToken
+                        )
+                            return existing;
+                    } catch {
+                        // A failing read/refresh falls through to an explicit refresh.
+                    }
+                }
+                return loadToken(options, { forceRefresh: true, failedToken });
+            })().finally(() => {
+                forcePending = undefined;
+            });
+
+            return forcePending;
+        },
+        replaceToken: async (rawJson: string): Promise<ReplacedOsuToken> => {
+            const run = (async () => {
+                await waitForReplacing();
+                if (forcePending) {
+                    try {
+                        await forcePending;
+                    } catch {
+                        // An in-flight forced refresh with the old token is expected to fail.
+                    }
+                }
+                if (pending) {
+                    try {
+                        await pending;
+                    } catch {
+                        // An in-flight refresh with the old dead token is expected to fail.
+                    }
+                }
+                return replaceStoredToken(options, rawJson);
+            })();
+            const tracked = run
+                .then(
+                    () => {},
+                    () => {}
+                )
+                .finally(() => {
+                    if (replacing === tracked) replacing = undefined;
+                });
+            replacing = tracked;
+            return run;
         }
     };
 };

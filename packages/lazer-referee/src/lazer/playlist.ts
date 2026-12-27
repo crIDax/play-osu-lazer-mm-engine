@@ -10,7 +10,8 @@ type PlaylistInput = {
     current: string | null;
     bans: readonly string[];
     picks: readonly string[];
-    score: readonly [number, number];
+    score: readonly number[];
+    tieAllowed?: boolean;
     attempts: readonly Attempt[];
 };
 
@@ -20,13 +21,18 @@ export const planPlaylist = ({
     bans,
     picks,
     score,
+    tieAllowed: explicitTieAllowed,
     attempts
 }: PlaylistInput) => {
     ensure(
         pool.maps.length <= MAX_PLAYLIST_ITEMS,
         'Плейлист не может содержать больше 50 карт.'
     );
-    const tieAllowed = score[0] === TIE_SCORE && score[1] === TIE_SCORE;
+    const tieAllowed =
+        explicitTieAllowed ??
+        (score.length === 2 &&
+            score[0] === TIE_SCORE &&
+            score[1] === TIE_SCORE);
     const currentMap = pool.maps.find((map) => map.code === current);
     ensure(!currentMap?.tb || tieAllowed, 'TB разрешён только при 3:3.');
     ensure(

@@ -10,6 +10,8 @@ export interface FakeOsuAccount {
     countryCode?: string | null;
     location?: string | null;
     ranks?: Partial<Record<Mode, number>>;
+    pp?: number | Partial<Record<Mode, number>>;
+    joinedAt?: Date | string | null;
 }
 
 const USER_ROUTE = /^https:\/\/osu\.ppy\.sh\/api\/v2\/users\/(\d+)\/(\w+)$/;
@@ -32,21 +34,43 @@ const userAnswer = (
 ) => {
     const rank = (mode: Mode | undefined) =>
         mode === undefined ? null : (account.ranks?.[mode] ?? null);
+    const pp = (mode: Mode | undefined) => {
+        if (typeof account.pp === 'number') return account.pp;
+        return mode === undefined ? null : (account.pp?.[mode] ?? null);
+    };
     const statistics =
         ruleset === 'mania'
             ? {
                   global_rank: null,
+                  pp: typeof account.pp === 'number' ? account.pp : null,
                   variants: [
-                      { variant: '4k', global_rank: rank('mania_4k') },
-                      { variant: '7k', global_rank: rank('mania_7k') }
+                      {
+                          variant: '4k',
+                          global_rank: rank('mania_4k'),
+                          pp: pp('mania_4k')
+                      },
+                      {
+                          variant: '7k',
+                          global_rank: rank('mania_7k'),
+                          pp: pp('mania_7k')
+                      }
                   ]
               }
-            : { global_rank: rank(RULESET_MODES[ruleset]) };
+            : {
+                  global_rank: rank(RULESET_MODES[ruleset]),
+                  pp: pp(RULESET_MODES[ruleset])
+              };
+
+    const joinDate =
+        account.joinedAt instanceof Date
+            ? account.joinedAt.toISOString()
+            : (account.joinedAt ?? null);
 
     return {
         id: osuId,
         username: account.username,
         country_code: account.countryCode,
+        join_date: joinDate,
         location: account.location ?? null,
         statistics
     };

@@ -3,30 +3,52 @@ import { ensure } from '@lazer-mm/domain';
 import type { TransportMatch } from './transport';
 import type { RoomEvidence } from './wire';
 
-const MIN_ROOM_SEATS = 4;
+export const MIN_PLAYER_COUNT = 2;
+export const MAX_PLAYER_COUNT = 4;
+const DEFAULT_PLAYER_COUNT = 2;
 export const MAX_ROOM_SEATS = 16;
-const EXTERNAL_REFEREE_SLOT = 3;
 
 type RoomLayout = Pick<
     TransportMatch,
     'allowedStreamerOsuIds' | 'externalRoomOwnerOsuId' | 'streamerSeats'
->;
+> & {
+    playerCount?: number;
+};
 
 type RoomSeatLayout = {
     slots: readonly (number | null)[] | undefined;
     layout: RoomLayout;
 };
 
-export const spectatorSlotOffset = (layout: RoomLayout) =>
-    layout.externalRoomOwnerOsuId === undefined
-        ? EXTERNAL_REFEREE_SLOT
-        : EXTERNAL_REFEREE_SLOT + 1;
+const resolvedPlayerCount = (layout: Pick<RoomLayout, 'playerCount'>) => {
+    const count = layout.playerCount ?? DEFAULT_PLAYER_COUNT;
+    ensure(
+        Number.isInteger(count) &&
+            count >= MIN_PLAYER_COUNT &&
+            count <= MAX_PLAYER_COUNT,
+        'Число игроков в комнате должно быть от 2 до 4.'
+    );
+    return count;
+};
+
+export const minRoomSeats = (layout: Pick<RoomLayout, 'playerCount'> = {}) =>
+    resolvedPlayerCount(layout) + 2;
+
+const externalRefereeSlot = (layout: Pick<RoomLayout, 'playerCount'>) =>
+    resolvedPlayerCount(layout) + 1;
+
+export const spectatorSlotOffset = (layout: RoomLayout) => {
+    const externalSlot = externalRefereeSlot(layout);
+    return layout.externalRoomOwnerOsuId === undefined
+        ? externalSlot
+        : externalSlot + 1;
+};
 
 export const getRoomSeatCount = (layout: RoomLayout) =>
     Math.min(
         MAX_ROOM_SEATS,
         Math.max(
-            MIN_ROOM_SEATS,
+            minRoomSeats(layout),
             spectatorSlotOffset(layout) +
                 Math.max(
                     layout.streamerSeats ?? 0,
@@ -38,7 +60,7 @@ export const getRoomSeatCount = (layout: RoomLayout) =>
 export const hasExpectedRoomSeats = (length: number, layout: RoomLayout) =>
     layout.allowedStreamerOsuIds === undefined
         ? length === getRoomSeatCount(layout)
-        : length >= MIN_ROOM_SEATS && length <= MAX_ROOM_SEATS;
+        : length >= minRoomSeats(layout) && length <= MAX_ROOM_SEATS;
 
 export const isSpectatorSeat = (
     user:
@@ -62,18 +84,21 @@ export const isGuestSeat = (
         layout:
             layout.streamerSeats === undefined &&
             layout.allowedStreamerOsuIds === undefined
-                ? {}
+                ? {
+                      externalRoomOwnerOsuId: layout.externalRoomOwnerOsuId,
+                      playerCount: layout.playerCount
+                  }
                 : layout
     }) ||
     (user?.role === 'referee' &&
         user.userId === layout.externalRoomOwnerOsuId &&
         slots !== undefined &&
         hasExpectedRoomSeats(slots.length, layout) &&
-        slots[EXTERNAL_REFEREE_SLOT] === user.userId);
+        slots[externalRefereeSlot(layout)] === user.userId);
 
 export type SeatPlanInput = RoomLayout & {
     slots: readonly (number | null)[];
-    playerIds: readonly [number, number];
+    playerIds: readonly number[];
     refereeId: number;
     userIds: readonly number[];
     refereeIds: readonly number[];
@@ -94,12 +119,24 @@ export const planSeats = ({
     streamerSeats,
     allowedStreamerOsuIds
 }: SeatPlanInput) => {
+    const playerCount = resolvedPlayerCount({ playerCount: playerIds.length });
+    ensure(
+        new Set(playerIds).size === playerCount,
+        'Игроки в комнате должны быть уникальны.'
+    );
+    const layout: RoomLayout = {
+        playerCount,
+        streamerSeats,
+        externalRoomOwnerOsuId,
+        allowedStreamerOsuIds
+    };
+    const minSeats = minRoomSeats(layout);
     const capacity =
         allowedStreamerOsuIds === undefined
-            ? getRoomSeatCount({ streamerSeats, externalRoomOwnerOsuId })
+            ? getRoomSeatCount(layout)
             : slots.length;
     ensure(
-        slots.length >= MIN_ROOM_SEATS &&
+        slots.length >= minSeats &&
             slots.length <= MAX_ROOM_SEATS &&
             (slots.length === capacity || slots.length === capacity + 1),
         'Вместимость комнаты не соответствует плану рассадки.'
@@ -115,9 +152,8 @@ export const planSeats = ({
         (streamerSeats !== undefined ||
             allowedStreamerOsuIds !== undefined ||
             occupants.has(externalRoomOwnerOsuId));
-    const target = [
-        userIds.includes(playerIds[0]) ? playerIds[0] : null,
-        userIds.includes(playerIds[1]) ? playerIds[1] : null,
+    const target: (number | null)[] = [
+        ...playerIds.map((id) => (userIds.includes(id) ? id : null)),
         refereeId
     ];
     if (isExternalReferee)
@@ -126,6 +162,11 @@ export const planSeats = ({
                 ? externalRoomOwnerOsuId
                 : null
         );
+    const allowedStreamers = new Set(allowedStreamerOsuIds);
+    const isAllowedAbsentGuest = (id: number) =>
+        !userIds.includes(id) &&
+        (allowedStreamers.has(id) ||
+            (isExternalReferee && id === externalRoomOwnerOsuId));
     const spectators = userIds.filter(
         (id) =>
             !players.has(id) &&
@@ -140,13 +181,21 @@ export const planSeats = ({
     );
     ensure(
         [...occupants].every(
-            (id) => players.has(id) || id === refereeId || userIds.includes(id)
+            (id) =>
+                players.has(id) ||
+                id === refereeId ||
+                userIds.includes(id) ||
+                isAllowedAbsentGuest(id)
         ),
         'Неизвестный пользователь в местах комнаты.'
     );
     const retained = slots
         .slice(target.length, capacity)
-        .map((id) => (id !== null && spectatorSet.has(id) ? id : null));
+        .map((id) =>
+            id !== null && (spectatorSet.has(id) || isAllowedAbsentGuest(id))
+                ? id
+                : null
+        );
     const alreadySeated = new Set(retained);
     const unseated = spectators.filter((id) => !alreadySeated.has(id));
     let next = 0;

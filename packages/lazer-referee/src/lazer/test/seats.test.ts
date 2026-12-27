@@ -195,3 +195,120 @@ it('uses up to sixteen seats and never tries to grow a full room beyond that', (
         })
     ).toBe(false);
 });
+
+it('keeps an absent allowed streamer locked slot settled without throwing', () => {
+    const slots = [1, 2, 3, 55];
+    const target = planSeats({
+        slots,
+        playerIds: [1, 2],
+        refereeId: 3,
+        userIds: [1, 2, 3],
+        refereeIds: [3],
+        allowedStreamerOsuIds: [55]
+    }).target;
+    expect(target).toEqual(slots);
+    expect(nextSeatAction(slots, target)).toEqual({ type: 'done' });
+});
+
+it('preserves externalRoomOwnerOsuId in isGuestSeat fallback so slot 3 is not treated as a spectator seat', () => {
+    const slots = [1, 2, 3, 55];
+    expect(
+        isGuestSeat(
+            { userId: 55, role: 'spectator', status: 'spectating' },
+            { slots, layout: { externalRoomOwnerOsuId: 4 } }
+        )
+    ).toBe(false);
+    expect(
+        isGuestSeat(
+            { userId: 4, role: 'referee', status: 'idle' },
+            { slots: [1, 2, 3, 4], layout: { externalRoomOwnerOsuId: 4 } }
+        )
+    ).toBe(true);
+});
+
+describe('4-player FFA seat planning', () => {
+    it('computes 6 minimum seats and places 4 players, referee, and spectator cleanly', () => {
+        const layout = { playerCount: 4 };
+        expect(getRoomSeatCount(layout)).toBe(6);
+        expect(
+            getRoomSeatCount({ playerCount: 4, externalRoomOwnerOsuId: 60 })
+        ).toBe(6);
+        expect(
+            getRoomSeatCount({
+                playerCount: 4,
+                externalRoomOwnerOsuId: 60,
+                streamerSeats: 2
+            })
+        ).toBe(8);
+
+        const slots: (number | null)[] = [14, 11, 99, 13, 12, 77];
+        const target = planSeats({
+            slots,
+            playerIds: [11, 12, 13, 14],
+            refereeId: 99,
+            userIds: [11, 12, 13, 14, 99, 77],
+            refereeIds: [99]
+        }).target;
+        expect(target).toEqual([11, 12, 13, 14, 99, 77]);
+        const result = convergeSeats([...slots], target);
+        expect(result.slots).toEqual([11, 12, 13, 14, 99, 77]);
+        expect(
+            isSpectatorSeat(
+                { userId: 77, role: 'spectator', status: 'spectating' },
+                { slots: result.slots, layout }
+            )
+        ).toBe(true);
+    });
+
+    it('seats partial 4-player FFA attendance and rejects duplicate or out-of-range player counts', () => {
+        const target = planSeats({
+            slots: [13, null, 99, 11, null, null],
+            playerIds: [11, 12, 13, 14],
+            refereeId: 99,
+            userIds: [11, 13, 99],
+            refereeIds: [99]
+        }).target;
+        expect(target).toEqual([11, null, 13, null, 99, null]);
+
+        expect(() =>
+            planSeats({
+                slots: [11, 12, 13, 14, 99, null],
+                playerIds: [11, 11, 13, 14],
+                refereeId: 99,
+                userIds: [11, 13, 14, 99],
+                refereeIds: [99]
+            })
+        ).toThrow(/уникальн/i);
+
+        expect(() => getRoomSeatCount({ playerCount: 5 })).toThrow(
+            /от 2 до 4/i
+        );
+    });
+
+    it('places external referee in slot 5 and streamers starting at slot 6 for 4-player FFA', () => {
+        const layout = {
+            playerCount: 4,
+            externalRoomOwnerOsuId: 60,
+            streamerSeats: 1
+        };
+        const slots: (number | null)[] = [11, 12, 13, 14, 99, 60, 77];
+        expect(
+            isGuestSeat(
+                { userId: 60, role: 'referee', status: 'idle' },
+                { slots, layout }
+            )
+        ).toBe(true);
+        expect(
+            isSpectatorSeat(
+                { userId: 77, role: 'spectator', status: 'spectating' },
+                { slots, layout }
+            )
+        ).toBe(true);
+        expect(
+            isSpectatorSeat(
+                { userId: 60, role: 'referee', status: 'idle' },
+                { slots, layout }
+            )
+        ).toBe(false);
+    });
+});

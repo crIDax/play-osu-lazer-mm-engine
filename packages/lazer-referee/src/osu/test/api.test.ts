@@ -316,4 +316,24 @@ describe('createOsuApi', () => {
             expect(String(error)).not.toMatch(/access-secret|refresh-secret/);
         }
     );
+
+    it('force-refreshes once on HTTP 401 and retries with the fresh token', async () => {
+        const fetch = vi
+            .fn<typeof globalThis.fetch>()
+            .mockResolvedValueOnce(new Response('expired', { status: 401 }))
+            .mockResolvedValueOnce(Response.json({ id: 77 }));
+        const forceRefresh = vi.fn(async () => 'fresh-token');
+        const api = createOsuApi({
+            auth: { token: async () => 'stale-token', forceRefresh },
+            fetch
+        });
+
+        await expect(api.request('/me')).resolves.toEqual({ id: 77 });
+        expect(forceRefresh).toHaveBeenCalledExactlyOnceWith('stale-token');
+        expect(fetch).toHaveBeenCalledTimes(2);
+        expect(
+            (fetch.mock.calls[1]?.[1]?.headers as Record<string, string>)
+                .Authorization
+        ).toBe('Bearer fresh-token');
+    });
 });

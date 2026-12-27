@@ -566,4 +566,131 @@ describe('createOsuAuth', () => {
                 .refresh_token
         ).toBe('source');
     });
+
+    it('replaces the cached token after verifying with osu! /api/v2/me and uses it immediately', async () => {
+        await writeSeed({ access_token: 'dead-seed', refresh_token: 'dead-r' });
+        const freshAccess = jwt(NOW_SECONDS + 7200);
+        const freshRefresh = `fresh-refresh-${SECRET}`;
+        const diagnostic = vi.fn<DiagnosticSink>();
+        const fetch = fetchAnswering(
+            oauthAnswer({ id: 777_001, username: 'RefereeBot' })
+        );
+        const auth = createAuth(fetch, diagnostic);
+
+        const replaced = await auth.replaceToken(
+            `\uFEFF${JSON.stringify({
+                access_token: freshAccess,
+                refresh_token: freshRefresh,
+                token_type: 'Bearer'
+            })}`
+        );
+
+        expect(replaced).toEqual({
+            osuId: 777_001,
+            username: 'RefereeBot',
+            expiresAt: new Date((NOW_SECONDS + 7200) * 1000).toISOString()
+        });
+        expect(fetch).toHaveBeenCalledOnce();
+        const [url, init] = fetch.mock.calls[0] ?? [];
+        expect(url).toBe('https://osu.ppy.sh/api/v2/me');
+        expect(init?.method).toBe('GET');
+        expect(init?.headers).toMatchObject({
+            Authorization: `Bearer ${freshAccess}`
+        });
+        expect(JSON.parse(await readFile(cachedFile(), 'utf8'))).toEqual({
+            access_token: freshAccess,
+            refresh_token: freshRefresh,
+            token_type: 'Bearer'
+        });
+        await expect(auth.token()).resolves.toBe(freshAccess);
+        expect(fetch).toHaveBeenCalledOnce();
+        expect(diagnostic).toHaveBeenCalledWith({
+            event: 'osu.oauth.token.replaced',
+            stage: 'cache-write'
+        });
+        expect(JSON.stringify(diagnostic.mock.calls)).not.toContain(
+            freshAccess
+        );
+        expect(JSON.stringify(diagnostic.mock.calls)).not.toContain(
+            freshRefresh
+        );
+    });
+
+    it('rejects malformed, incomplete, expired, or unauthorized replacement tokens without overwriting cache', async () => {
+        await mkdir(credentials.dataDirectory, { recursive: true });
+        const existing = JSON.stringify({
+            access_token: 'existing-token',
+            refresh_token: 'existing-refresh'
+        });
+        await writeFile(cachedFile(), existing);
+        const fetch = fetchAnswering(
+            oauthAnswer({ authentication: 'basic' }, 401)
+        );
+        const auth = createAuth(fetch);
+
+        const badJsonError: unknown = await auth
+            .replaceToken(`{"access_token":"${SECRET}"`)
+            .catch((error: unknown) => error);
+        expect(badJsonError).toBeInstanceOf(DomainError);
+        expect(String(badJsonError)).toContain('Некорректный JSON');
+        expect(String(badJsonError)).not.toContain(SECRET);
+
+        await expect(
+            auth.replaceToken(JSON.stringify({ access_token: 'only-access' }))
+        ).rejects.toThrow(DomainError);
+
+        await expect(
+            auth.replaceToken(
+                JSON.stringify({
+                    access_token: jwt(NOW_SECONDS + 30),
+                    refresh_token: 'r-expired'
+                })
+            )
+        ).rejects.toThrow(DomainError);
+        expect(fetch).not.toHaveBeenCalled();
+
+        const unauthorizedError: unknown = await auth
+            .replaceToken(
+                JSON.stringify({
+                    access_token: jwt(NOW_SECONDS + 7200),
+                    refresh_token: SECRET
+                })
+            )
+            .catch((error: unknown) => error);
+        expect(unauthorizedError).toBeInstanceOf(DomainError);
+        expect(String(unauthorizedError)).toContain('HTTP 401');
+        expect(String(unauthorizedError)).not.toContain(SECRET);
+
+        expect(await readFile(cachedFile(), 'utf8')).toBe(existing);
+    });
+
+    it('forceRefresh rotates a not-yet-expired token once and skips when already rotated', async () => {
+        await writeSeed({
+            access_token: jwt(NOW_SECONDS + 7200),
+            refresh_token: 'r1'
+        });
+        const freshAccess = jwt(NOW_SECONDS + 14_400);
+        const fetch = fetchAnswering(
+            oauthAnswer({
+                access_token: freshAccess,
+                refresh_token: 'r2',
+                expires_in: 14_400
+            })
+        );
+        const auth = createAuth(fetch);
+        const initial = await auth.token();
+        expect(fetch).not.toHaveBeenCalled();
+
+        const [first, second] = await Promise.all([
+            auth.forceRefresh(initial),
+            auth.forceRefresh(initial)
+        ]);
+        expect(first).toBe(freshAccess);
+        expect(second).toBe(freshAccess);
+        expect(fetch).toHaveBeenCalledOnce();
+
+        // A late caller presenting the old failedToken gets the already-rotated token without another refresh.
+        await expect(auth.forceRefresh(initial)).resolves.toBe(freshAccess);
+        expect(fetch).toHaveBeenCalledOnce();
+    });
 });

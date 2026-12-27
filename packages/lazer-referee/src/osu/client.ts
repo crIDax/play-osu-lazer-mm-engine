@@ -12,6 +12,11 @@ import {
 
 import { createOsuApi } from './api';
 import { type OsuAuth, type OsuAuthOptions, createOsuAuth } from './auth';
+import {
+    type OsuMultiplayerRoom,
+    type OsuPlaylistScore,
+    createOsuMultiplayerReader
+} from './multiplayer-reader';
 
 // osu! API ruleset names; both mania ladders read the mania profile.
 const RULESET_PATHS: Readonly<Record<Mode, string>> = {
@@ -23,20 +28,27 @@ const RULESET_PATHS: Readonly<Record<Mode, string>> = {
 };
 
 const rankSchema = z.number().int().positive().nullish();
+const ppSchema = z.number().nonnegative().nullish();
 
 // The fields engine reads from GET /users/:id/:ruleset.
 const userAnswerSchema = z.object({
     id: z.number().int(),
     username: z.string().min(1),
     country_code: z.unknown().optional(),
+    join_date: z.iso.datetime({ offset: true }).nullish(),
     location: z.string().nullish(),
     statistics: z
         .object({
             global_rank: rankSchema,
+            pp: ppSchema,
             // mania only: one entry per key count, variant '4k' or '7k'
             variants: z
                 .array(
-                    z.object({ variant: z.string(), global_rank: rankSchema })
+                    z.object({
+                        variant: z.string(),
+                        global_rank: rankSchema,
+                        pp: ppSchema
+                    })
                 )
                 .nullish()
         })
@@ -105,6 +117,10 @@ export interface OsuUser {
     location: string | null;
     // Global rank on this mode's ladder; null when unranked.
     globalRank: number | null;
+    // Bancho performance points on this mode's ladder; null when unavailable.
+    pp?: number | null;
+    // osu! account creation timestamp (`join_date`); null when unavailable.
+    joinedAt?: Date | null;
 }
 
 export interface OsuClient {
@@ -118,6 +134,11 @@ export interface OsuClient {
         beatmapId: number,
         request: AttributesRequest
     ) => Promise<BeatmapAttributes>;
+    getRoom?: (roomId: number) => Promise<OsuMultiplayerRoom>;
+    getPlaylistScores?: (
+        roomId: number,
+        playlistItemId: number
+    ) => Promise<OsuPlaylistScore[]>;
 }
 
 const globalRank = (answer: UserAnswer, mode: Mode) => {
@@ -132,18 +153,32 @@ const globalRank = (answer: UserAnswer, mode: Mode) => {
     return rank ?? null;
 };
 
+const userPp = (answer: UserAnswer, mode: Mode) => {
+    const keys = maniaKeys(mode);
+    const pp =
+        keys === undefined
+            ? answer.statistics?.pp
+            : (answer.statistics?.variants?.find(
+                  ({ variant }) => variant === `${keys}k`
+              )?.pp ?? answer.statistics?.pp);
+
+    return pp ?? null;
+};
+
 // legacy/lazer.js api() and user(). Engine holds the only osu! credentials.
 export const createOsuClient = (
-    options: OsuAuthOptions & { auth?: OsuAuth }
-): OsuClient => {
+    options: OsuAuthOptions & { auth?: Pick<OsuAuth, 'token'> }
+): OsuClient & ReturnType<typeof createOsuMultiplayerReader> => {
     const auth = options.auth ?? createOsuAuth(options);
-    const { request: api } = createOsuApi({
+    const osuApi = createOsuApi({
         auth,
         fetch: options.fetch,
         signal: options.signal
     });
+    const { request: api } = osuApi;
 
     return {
+        ...createOsuMultiplayerReader({ api: osuApi }),
         user: async (osuId, mode) => {
             const route = `/users/${osuId}/${RULESET_PATHS[mode]}`;
             const answer = userAnswerSchema.parse(await api(route));
@@ -156,7 +191,9 @@ export const createOsuClient = (
                 username: answer.username,
                 countryCode: country.success ? country.data : null,
                 location: answer.location ?? null,
-                globalRank: globalRank(answer, mode)
+                globalRank: globalRank(answer, mode),
+                pp: userPp(answer, mode),
+                joinedAt: answer.join_date ? new Date(answer.join_date) : null
             };
         },
         beatmap: async (beatmapId) => {

@@ -59,21 +59,39 @@ const MANIA = {
     }
 };
 
+it('reads playlist scores through the existing authenticated client', async () => {
+    answer({ scores: [], total: 0, cursor_string: null });
+
+    await expect(createClient().getPlaylistScores(11, 22)).resolves.toEqual([]);
+    expect(fetch).toHaveBeenCalledExactlyOnceWith(
+        'https://osu.ppy.sh/api/v2/rooms/11/playlist/22/scores',
+        expect.objectContaining({
+            method: 'GET',
+            headers: expect.objectContaining({
+                Authorization: `Bearer ${ACCESS_TOKEN}`
+            })
+        })
+    );
+});
+
 describe('createOsuClient().user', () => {
     it('reads the profile with the access token', async () => {
         answer({
             id: 2,
             username: 'Alpha',
             country_code: 'RU',
+            join_date: '2020-05-01T00:00:00+00:00',
             location: 'Moscow',
-            statistics: { global_rank: 1234 }
+            statistics: { global_rank: 1234, pp: 5432.5 }
         });
 
         await expect(createClient().user(2, 'osu')).resolves.toEqual({
             username: 'Alpha',
             countryCode: 'RU',
             location: 'Moscow',
-            globalRank: 1234
+            globalRank: 1234,
+            pp: 5432.5,
+            joinedAt: new Date('2020-05-01T00:00:00+00:00')
         });
 
         const [url, init] = fetch.mock.calls[0] ?? [];
@@ -118,7 +136,9 @@ describe('createOsuClient().user', () => {
             username: 'New',
             countryCode: null,
             location: null,
-            globalRank: null
+            globalRank: null,
+            pp: null,
+            joinedAt: null
         });
     });
 

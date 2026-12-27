@@ -528,4 +528,56 @@ describe('referee hub command liveness', () => {
             await session.disconnect();
         }
     });
+
+    it('recovers from a transient hubFactory rejection and emits reconnected on maintain after close', async () => {
+        vi.useFakeTimers();
+        vi.setSystemTime(1_000_000);
+        const first = new FakeHub();
+        const hubFactory = vi
+            .fn()
+            .mockRejectedValueOnce(new Error('transient import failure'))
+            .mockResolvedValue(first);
+        const session = createHubSession({
+            auth: { token: vi.fn(async () => 'token') },
+            clock: () => new Date(),
+            hubFactory,
+            log: vi.fn()
+        });
+        const events: string[] = [];
+        session.subscribe((name) => events.push(name));
+        try {
+            await expect(session.connect()).rejects.toThrow(
+                'transient import failure'
+            );
+            await expect(session.connect()).resolves.toBe(true);
+            expect(events).toEqual([]);
+
+            first.state = 'Disconnected';
+            first.closed?.(new Error('dropped'));
+            await vi.advanceTimersByTimeAsync(31_000);
+            await expect(session.maintain()).resolves.toBe(true);
+            expect(events).toEqual(['reconnected']);
+        } finally {
+            await session.disconnect();
+        }
+    });
+
+    it('reconnects an active hub session onto a fresh connection after token replacement', async () => {
+        const { session, first, replacement } = fixture();
+        const events: string[] = [];
+        session.subscribe((name) => events.push(name));
+        try {
+            await expect(session.connect()).resolves.toBe(true);
+            expect(first.start).toHaveBeenCalledOnce();
+            const generationBefore = session.generation;
+
+            await expect(session.reconnect()).resolves.toBe(true);
+            expect(first.stop).toHaveBeenCalledOnce();
+            expect(replacement.start).toHaveBeenCalledOnce();
+            expect(session.generation).toBeGreaterThan(generationBefore);
+            expect(events).toEqual(['reconnected']);
+        } finally {
+            await session.disconnect();
+        }
+    });
 });

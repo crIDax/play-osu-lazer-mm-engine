@@ -94,6 +94,11 @@ const createSignalRHub: HubFactory = async ({
         .build() as unknown as HubConnection;
 };
 
+const isUnauthorizedError = (error: unknown) => {
+    const message = error instanceof Error ? error.message : String(error);
+    return /\b401\b|unauthorized/i.test(message);
+};
+
 class HubSessionOwner {
     private connection: HubConnection | undefined;
     private connectionPending: Promise<HubConnection> | undefined;
@@ -101,6 +106,8 @@ class HubSessionOwner {
     private sessionId = 0;
     private nextStartAt = 0;
     private startPending: Promise<boolean> | undefined;
+    private lastToken: string | undefined;
+    private refreshedToken: string | undefined;
     private stopping = false;
     private commandTail = Promise.resolve();
     private nextCommandAt = 0;
@@ -114,10 +121,12 @@ class HubSessionOwner {
 
     constructor(
         private readonly options: {
-            auth: OsuAuth;
+            auth: Pick<OsuAuth, 'token'> &
+                Partial<Pick<OsuAuth, 'forceRefresh'>>;
             clock: () => Date;
             signal?: AbortSignal;
             hubFactory?: HubFactory;
+            commandPaceMs?: number;
             log: (message: string, error?: DiagnosticFailure) => void;
             diagnostic?: DiagnosticSink;
         }
@@ -163,13 +172,23 @@ class HubSessionOwner {
         this.connectionPending ??= Promise.resolve(
             (this.options.hubFactory ?? createSignalRHub)({
                 endpoint: ENDPOINT,
-                accessTokenFactory: () => this.options.auth.token(),
+                accessTokenFactory: async () => {
+                    const token = await this.options.auth.token();
+                    this.lastToken = token;
+                    return token;
+                },
                 retryDelays: RETRY_DELAYS
             })
-        ).then((connection) => {
-            this.connection = connection;
-            return connection;
-        });
+        ).then(
+            (connection) => {
+                this.connection = connection;
+                return connection;
+            },
+            (error: unknown) => {
+                this.connectionPending = undefined;
+                throw error;
+            }
+        );
         return this.connectionPending;
     }
 
@@ -238,8 +257,63 @@ class HubSessionOwner {
         });
     }
 
+    private hasConnectedOnce = false;
+
+    private notifyStartSucceeded(startedAt: number) {
+        const reconnected = this.hasConnectedOnce;
+        this.hasConnectedOnce = true;
+        this.diagnose({
+            event: 'lazer.hub.start.succeeded',
+            durationMs: diagnosticDuration(startedAt)
+        });
+        if (!reconnected) return;
+        for (const listener of this.listeners)
+            listener('reconnected', {
+                type: 'reconnected',
+                generation: this.connectionGeneration
+            });
+    }
+
+    private async refreshOnUnauthorized(error: unknown) {
+        if (
+            !isUnauthorizedError(error) ||
+            this.lastToken === undefined ||
+            this.refreshedToken === this.lastToken ||
+            !this.options.auth.forceRefresh
+        )
+            return;
+        const staleToken = this.lastToken;
+        try {
+            const refreshed = await this.options.auth.forceRefresh(staleToken);
+            this.refreshedToken = staleToken;
+            if (refreshed !== staleToken) this.nextStartAt = 0;
+        } catch (refreshError) {
+            this.options.log(
+                'Could not force-refresh referee token after hub 401.',
+                diagnosticError(refreshError)
+            );
+        }
+    }
+
     connect = () => this.start(true);
     maintain = () => this.start(false);
+
+    async reconnect(): Promise<boolean> {
+        if (this.stopping || this.options.signal?.aborted)
+            throw new DOMException('lazer stopped', 'AbortError');
+        this.refreshedToken = undefined;
+        const connection = this.connection;
+        const pendingStart = this.startPending;
+        if (connection || this.connectionPending || pendingStart) {
+            this.detach();
+            this.nextStartAt = 0;
+            if (connection) await this.stopConnection(connection);
+            if (pendingStart) await pendingStart.catch(() => {});
+        } else {
+            this.nextStartAt = 0;
+        }
+        return this.connect();
+    }
 
     private async start(force: boolean): Promise<boolean> {
         if (
@@ -291,10 +365,7 @@ class HubSessionOwner {
                     signal: this.stopController.signal
                 });
                 if (current() && this.connectionGeneration === generation)
-                    this.diagnose({
-                        event: 'lazer.hub.start.succeeded',
-                        durationMs: diagnosticDuration(startedAt)
-                    });
+                    this.notifyStartSucceeded(startedAt);
             } catch (error) {
                 if (current())
                     this.diagnose({
@@ -308,6 +379,7 @@ class HubSessionOwner {
                     this.connectionGeneration === generation
                 )
                     this.retire(connection, 'start');
+                await this.refreshOnUnauthorized(error);
                 throw error;
             }
             return current() && this.connectionGeneration === generation;
@@ -366,7 +438,8 @@ class HubSessionOwner {
                 this.assertCurrentSession(sessionId, generation);
             }
             beforeInvoke?.();
-            this.nextCommandAt = this.now() + COMMAND_PACE_MS;
+            this.nextCommandAt =
+                this.now() + (this.options.commandPaceMs ?? COMMAND_PACE_MS);
             const connection = this.connection!;
             const closing = method === 'CloseRoom';
             const roomId =

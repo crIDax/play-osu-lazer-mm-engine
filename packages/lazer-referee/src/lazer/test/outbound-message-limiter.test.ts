@@ -260,4 +260,30 @@ describe('createOsuMessageLimiter', () => {
         await Promise.all([p1, p2]);
         expect(sent).toEqual(['sender-1', 'sender-2']);
     });
+
+    it('aborts an item if stop() is called while its async isFresh check is pending', async () => {
+        const limiter = createOsuMessageLimiter({
+            clock: () => new Date(),
+            maxMessages: 1,
+            windowMs: 5000
+        });
+        await limiter.enqueue(async () => 'first', { senderOsuId: 900 });
+
+        let resolveFresh!: (fresh: boolean) => void;
+        const send = vi.fn(async () => 'sent');
+        const promise = limiter.enqueue(send, {
+            senderOsuId: 900,
+            isFresh: () =>
+                new Promise<boolean>((resolve) => {
+                    resolveFresh = resolve;
+                })
+        });
+
+        await vi.advanceTimersByTimeAsync(5000);
+        limiter.stop();
+        resolveFresh(true);
+
+        await expect(promise).rejects.toMatchObject({ name: 'AbortError' });
+        expect(send).not.toHaveBeenCalled();
+    });
 });

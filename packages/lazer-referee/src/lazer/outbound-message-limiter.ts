@@ -283,41 +283,52 @@ class OsuMessageLimiterController {
         }
     }
 
+    private deferUntilReady(senderOsuId: number, bucket: SenderBucket) {
+        const now = this.clock().getTime();
+        const readyAt = this.nextAvailableAt(bucket, now);
+        if (readyAt <= now) return false;
+        for (const queued of bucket.queue) queued.wasDeferred = true;
+        this.scheduleDrain({ senderOsuId, bucket, delayMs: readyAt - now });
+        return true;
+    }
+
+    private async drainNext(senderOsuId: number, bucket: SenderBucket) {
+        if (this.deferUntilReady(senderOsuId, bucket)) return false;
+        const item = takeHighestPriority(bucket);
+        if (!item) return false;
+        if (item.wasDeferred && !(await this.checkFreshness(item))) return true;
+        if (this.stopped) {
+            item.reject(
+                new DOMException(
+                    'Outbound osu! message limiter stopped',
+                    'AbortError'
+                )
+            );
+            return false;
+        }
+        const sendNow = this.clock().getTime();
+        const recheckReadyAt = this.nextAvailableAt(bucket, sendNow);
+        if (recheckReadyAt > sendNow) {
+            item.wasDeferred = true;
+            bucket.queue.push(item);
+            this.scheduleDrain({
+                senderOsuId,
+                bucket,
+                delayMs: recheckReadyAt - sendNow
+            });
+            return false;
+        }
+        this.dispatch({ senderOsuId, bucket, item, now: sendNow });
+        return true;
+    }
+
     private async drain(senderOsuId: number) {
         const bucket = this.buckets.get(senderOsuId);
         if (!bucket || bucket.draining || this.stopped) return;
         bucket.draining = true;
         try {
             while (!this.stopped && bucket.queue.length > 0) {
-                const now = this.clock().getTime();
-                const readyAt = this.nextAvailableAt(bucket, now);
-                if (readyAt > now) {
-                    for (const queued of bucket.queue)
-                        queued.wasDeferred = true;
-                    this.scheduleDrain({
-                        senderOsuId,
-                        bucket,
-                        delayMs: readyAt - now
-                    });
-                    return;
-                }
-                const item = takeHighestPriority(bucket);
-                if (!item) return;
-                if (item.wasDeferred && !(await this.checkFreshness(item)))
-                    continue;
-                const sendNow = this.clock().getTime();
-                const recheckReadyAt = this.nextAvailableAt(bucket, sendNow);
-                if (recheckReadyAt > sendNow) {
-                    item.wasDeferred = true;
-                    bucket.queue.push(item);
-                    this.scheduleDrain({
-                        senderOsuId,
-                        bucket,
-                        delayMs: recheckReadyAt - sendNow
-                    });
-                    return;
-                }
-                this.dispatch({ senderOsuId, bucket, item, now: sendNow });
+                if (!(await this.drainNext(senderOsuId, bucket))) return;
             }
         } finally {
             bucket.draining = false;

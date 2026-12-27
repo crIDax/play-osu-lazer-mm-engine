@@ -4,6 +4,7 @@ import type { OsuAuth } from './auth';
 
 const API_URL = 'https://osu.ppy.sh/api/v2';
 const API_TIMEOUT_MS = 15_000;
+const UNAUTHORIZED = 401;
 const TOO_MANY_REQUESTS = 429;
 const SERVER_ERROR = 500;
 const FORBIDDEN = 403;
@@ -44,14 +45,14 @@ interface ApiRequest {
 }
 
 interface OsuApiOptions {
-    auth: OsuAuth;
+    auth: Pick<OsuAuth, 'token'> & Partial<Pick<OsuAuth, 'forceRefresh'>>;
     fetch: typeof fetch;
     signal?: AbortSignal;
 }
 
 // Cancelling one REST caller must not cancel a shared token refresh for others.
-const waitForToken = (auth: OsuAuth, signal?: AbortSignal) => {
-    if (!signal) return auth.token();
+const waitForPromise = (load: () => Promise<string>, signal?: AbortSignal) => {
+    if (!signal) return load();
     return new Promise<string>((resolve, reject) => {
         const abort = () =>
             reject(new DOMException('osu! API aborted', 'AbortError'));
@@ -61,7 +62,7 @@ const waitForToken = (auth: OsuAuth, signal?: AbortSignal) => {
         }
         signal.addEventListener('abort', abort, { once: true });
         const cleanup = () => signal.removeEventListener('abort', abort);
-        auth.token().then(
+        load().then(
             (token) => {
                 cleanup();
                 resolve(token);
@@ -73,6 +74,9 @@ const waitForToken = (auth: OsuAuth, signal?: AbortSignal) => {
         );
     });
 };
+
+const waitForToken = (auth: OsuApiOptions['auth'], signal?: AbortSignal) =>
+    waitForPromise(() => auth.token(), signal);
 
 const requestFailure = (signal: AbortSignal) => {
     if (signal.aborted) {
@@ -94,12 +98,16 @@ export const retryableStatus = (response: Response) =>
         response.headers.get('content-type')?.includes('text/html') &&
         response.headers.get('cf-mitigated') === 'challenge');
 
-export const createOsuApi = ({ auth, fetch, signal }: OsuApiOptions) => ({
-    request: async (
-        route: string,
-        { method = 'GET', body }: ApiRequest = {}
-    ): Promise<unknown> => {
-        const token = await waitForToken(auth, signal);
+export const createOsuApi = ({ auth, fetch, signal }: OsuApiOptions) => {
+    const send = async ({
+        route,
+        options: { method = 'GET', body },
+        token
+    }: {
+        route: string;
+        options: ApiRequest;
+        token: string;
+    }) => {
         const timeout = AbortSignal.timeout(API_TIMEOUT_MS);
         const requestSignal = signal
             ? AbortSignal.any([signal, timeout])
@@ -117,36 +125,67 @@ export const createOsuApi = ({ auth, fetch, signal }: OsuApiOptions) => ({
         }).catch(() => {
             throw requestFailure(requestSignal);
         });
-        if (!response.ok) {
-            const retryable = retryableStatus(response);
-            const error = retryable
-                ? new RetryableOsuApiError(
-                      `osu! API HTTP ${response.status} (${route.split('?')[0]})`,
-                      {
-                          statusCode: response.status,
-                          retryAfterMs:
-                              response.status === TOO_MANY_REQUESTS
-                                  ? parseRetryAfterMs(
-                                        response.headers.get('retry-after')
-                                    )
-                                  : undefined
-                      }
-                  )
-                : new DomainError(
-                      `osu! API HTTP ${response.status} (${route.split('?')[0]})`
-                  );
-            try {
-                await response.body?.cancel();
-            } catch {
-                // Body cleanup must not replace the safe HTTP status error.
+        return { response, requestSignal };
+    };
+
+    return {
+        request: async (
+            route: string,
+            options: ApiRequest = {}
+        ): Promise<unknown> => {
+            let token = await waitForToken(auth, signal);
+            let { response, requestSignal } = await send({
+                route,
+                options,
+                token
+            });
+            if (response.status === UNAUTHORIZED && auth.forceRefresh) {
+                try {
+                    await response.body?.cancel();
+                } catch {
+                    // Body cleanup must not block refreshing a revoked token.
+                }
+                token = await waitForPromise(
+                    () => auth.forceRefresh!(token),
+                    signal
+                );
+                ({ response, requestSignal } = await send({
+                    route,
+                    options,
+                    token
+                }));
+            }
+            if (!response.ok) {
+                const retryable = retryableStatus(response);
+                const error = retryable
+                    ? new RetryableOsuApiError(
+                          `osu! API HTTP ${response.status} (${route.split('?')[0]})`,
+                          {
+                              statusCode: response.status,
+                              retryAfterMs:
+                                  response.status === TOO_MANY_REQUESTS
+                                      ? parseRetryAfterMs(
+                                            response.headers.get('retry-after')
+                                        )
+                                      : undefined
+                          }
+                      )
+                    : new DomainError(
+                          `osu! API HTTP ${response.status} (${route.split('?')[0]})`
+                      );
+                try {
+                    await response.body?.cancel();
+                } catch {
+                    // Body cleanup must not replace the safe HTTP status error.
+                    throw error;
+                }
                 throw error;
             }
-            throw error;
+            return response.json().catch(() => {
+                throw requestFailure(requestSignal);
+            });
         }
-        return response.json().catch(() => {
-            throw requestFailure(requestSignal);
-        });
-    }
-});
+    };
+};
 
 export type OsuApi = ReturnType<typeof createOsuApi>;

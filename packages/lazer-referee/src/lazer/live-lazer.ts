@@ -28,6 +28,7 @@ import {
     getRoomSeatCount,
     hasExpectedRoomSeats,
     isGuestSeat,
+    minRoomSeats,
     nextSeatAction,
     planSeats,
     spectatorSlotOffset
@@ -93,13 +94,24 @@ type SpectatorRoom = Pick<
     | 'streamerSeats'
 >;
 type SeatedMatch = SpectatorRoom & {
-    players: readonly [{ osuId: number }, { osuId: number }];
+    players: readonly { osuId: number }[];
 };
 type MatchSpectatorRoom = SpectatorRoom & {
     matchId: string;
     roomId: number;
-    playerIds: readonly [number, number];
+    playerIds: readonly number[];
 };
+const roomSeatLayout = (
+    match: SpectatorRoom & {
+        players?: readonly { osuId: number }[];
+        playerIds?: readonly number[];
+    }
+) => ({
+    allowedStreamerOsuIds: match.allowedStreamerOsuIds,
+    externalRoomOwnerOsuId: match.externalRoomOwnerOsuId,
+    streamerSeats: match.streamerSeats,
+    playerCount: match.players?.length ?? match.playerIds?.length
+});
 export type MatchSpectatorSync = MatchSpectatorRoom & {
     allowedStreamerOsuIds: readonly number[];
     beforeDispatch?: () => Promise<void>;
@@ -109,7 +121,7 @@ type SpectatorInviteTarget = MatchSpectatorRoom & {
     beforeDispatch?: () => Promise<void>;
 };
 type SpectatorAdjustment =
-    | { type: 'waiting' | 'unchanged' }
+    | { type: 'waiting' | 'unchanged' | 'clear-absent-slots' }
     | { type: 'kick'; osuId: number }
     | { type: 'move'; osuId: number; slot: number };
 const matchCountdownEvent = hubRoomEventSchema.extend({
@@ -133,7 +145,7 @@ const upcomingPlaylist = (evidence: RoomEvidence) => {
 };
 
 type LiveLazerOptions = {
-    auth: OsuAuth;
+    auth: Pick<OsuAuth, 'token'> & Partial<Pick<OsuAuth, 'forceRefresh'>>;
     rest: LazerRest;
     clock: Clock;
     signal?: AbortSignal;
@@ -141,6 +153,7 @@ type LiveLazerOptions = {
     diagnostic?: DiagnosticSink;
     hubFactory?: HubFactory;
     socketFactory?: SocketFactory;
+    commandPaceMs?: number;
     messageLimiter?: OsuMessageLimiter;
 };
 
@@ -149,7 +162,7 @@ const parseRoom = (
     {
         roomId,
         initialState = 'Unknown'
-    }: { roomId?: number; initialState?: 'Unknown' | 'Open' } = {}
+    }: { roomId?: number; initialState?: Room['state']['name'] } = {}
 ): Room => {
     const response = z.object({ room: z.unknown() }).safeParse(value);
     const payload = response.success ? response.data.room : value;
@@ -207,23 +220,31 @@ const activeStartPlayers = ({
     const culprit = evidence.users.find(
         ({ userId }) => userId === cancellation.culpritOsuId
     );
-    const opponentId = match.players.find(
-        ({ osuId }) => osuId !== cancellation.culpritOsuId
-    )?.osuId;
-    const opponent = evidence.users.find(({ userId }) => userId === opponentId);
+    const others = match.players
+        .filter(({ osuId }) => osuId !== cancellation.culpritOsuId)
+        .map(({ osuId }) =>
+            evidence.users.find(({ userId }) => userId === osuId)
+        );
+    const culpritNotPlaying =
+        culprit === undefined ||
+        culprit.status === 'idle' ||
+        (cancellation.afterStart === true && culprit.status === 'ready');
     const one =
-        (culprit?.status === 'idle' ||
-            (cancellation.afterStart === true &&
-                culprit?.status === 'ready')) &&
-        (cancellation.afterStart === true
-            ? opponent?.status === 'playing'
-            : opponent?.status === 'ready' || opponent?.status === 'playing');
+        culpritNotPlaying &&
+        others.some((other) =>
+            cancellation.afterStart === true
+                ? other?.status === 'playing'
+                : other?.status === 'ready' || other?.status === 'playing'
+        );
     return {
         one,
         both:
             !one &&
             (culprit?.status === 'ready' || culprit?.status === 'playing') &&
-            (opponent?.status === 'ready' || opponent?.status === 'playing')
+            others.every(
+                (other) =>
+                    other?.status === 'ready' || other?.status === 'playing'
+            )
     };
 };
 
@@ -268,8 +289,15 @@ const applyUserEvent = ({ room, name, payload }: RoomEventInput): Room => {
         case 'UserLeft':
         case 'UserKicked':
         case 'UserBanned': {
+            const slots =
+                room.state.locked !== true && room.state.slots
+                    ? room.state.slots.map((id) =>
+                          id === payload.user_id ? null : id
+                      )
+                    : room.state.slots;
             return roomSnapshotSchema.parse({
                 ...room,
+                state: { ...room.state, slots },
                 users: room.users.filter(
                     (user) => user.user_id !== payload.user_id
                 )
@@ -349,13 +377,14 @@ const applyPlaylistEvent = ({ room, name, payload }: RoomEventInput): Room => {
             });
         }
         case 'PlaylistItemRemoved': {
+            const removedId = payload.playlist_item_id ?? payload.item_id;
             return roomSnapshotSchema.parse({
                 ...room,
-                playlist: room.playlist.filter(
-                    (item) =>
-                        item.id !==
-                        (payload.playlist_item_id ?? payload.item_id)
-                )
+                playlist_item_id:
+                    room.playlist_item_id === removedId
+                        ? undefined
+                        : room.playlist_item_id,
+                playlist: room.playlist.filter((item) => item.id !== removedId)
             });
         }
         default: {
@@ -403,7 +432,8 @@ const applyRoomEvent = ({ room, name, payload }: RoomEventInput): Room => {
         case 'MatchAborted': {
             return roomSnapshotSchema.parse({
                 ...room,
-                state: { ...room.state, name: 'Open' }
+                state: { ...room.state, name: 'Open' },
+                playlist_item_id: undefined
             });
         }
         case 'UserJoined':
@@ -1104,6 +1134,14 @@ class LiveLazerSession {
         );
     };
 
+    currentGeneration = (generation: number) =>
+        this.hub.connected &&
+        !this.stopped &&
+        this.hub.generation === generation;
+
+    isSpectatorSyncPending = (roomId: number) =>
+        this.spectatorSyncPending.has(roomId);
+
     currentInventory = (rooms: readonly number[]) => {
         const current = this.inventory;
         const age = this.options.clock().getTime() - (current?.observedAt ?? 0);
@@ -1155,6 +1193,25 @@ class LiveLazerSession {
         }
     }
 
+    async reconnectAfterTokenChange() {
+        if (this.stopped || this.options.signal?.aborted)
+            throw new DOMException('lazer stopped', 'AbortError');
+        this.chat.resetAuthState();
+        const me = await this.options.rest.me();
+        this.selfOsuId = me.id;
+        this.selfUsername = me.username;
+        this.invalidateRooms();
+        const results = await Promise.allSettled([
+            this.hub.reconnect(),
+            this.chat.reconnect()
+        ]);
+        const rejected = results.find(
+            (result): result is PromiseRejectedResult =>
+                result.status === 'rejected'
+        );
+        if (rejected) throw rejected.reason;
+    }
+
     async maintain() {
         if (this.stopped || this.options.signal?.aborted) return;
         await this.hub.maintain();
@@ -1162,8 +1219,9 @@ class LiveLazerSession {
         if (
             !this.hub.connected ||
             this.inventory?.generation !== this.hub.generation
-        )
-            this.inventory = undefined;
+        ) {
+            this.invalidateRooms();
+        }
     }
 
     async disconnect() {
@@ -1299,6 +1357,24 @@ class LiveLazerSession {
         );
     }
 
+    private async refreshRoomSnapshot(
+        roomId: number
+    ): Promise<RoomEvidence | undefined> {
+        const previous = this.rooms.get(roomId);
+        if (!previous) return undefined;
+        try {
+            const joined = parseRoom(await this.invoke('JoinRoom', roomId), {
+                roomId,
+                initialState: previous.state.name
+            });
+            this.storeRoom(joined);
+            return this.roomEvidence(this.rooms.get(roomId) ?? joined);
+        } catch (error) {
+            this.log('Could not refresh room snapshot', diagnosticError(error));
+            return undefined;
+        }
+    }
+
     private async waitForEvidence({
         roomId,
         predicate,
@@ -1312,6 +1388,13 @@ class LiveLazerSession {
                 setTimeout(resolve, EVIDENCE_POLL_DELAY_MS)
             );
         }
+        const refreshed = await this.refreshRoomSnapshot(roomId);
+        if (
+            refreshed &&
+            this.currentEvidence(refreshed) &&
+            predicate(refreshed)
+        )
+            return refreshed;
         throw new Error(message);
     }
 
@@ -1349,17 +1432,18 @@ class LiveLazerSession {
             'В комнате есть участник вне допустимого состава.'
         );
         const slots = evidence.state.slots;
+        const layout = roomSeatLayout(match);
         ensure(slots !== undefined, 'Неизвестны места комнаты.');
         ensure(
-            hasExpectedRoomSeats(slots.length, match) ||
-                slots.length === getRoomSeatCount(match) + 1,
+            hasExpectedRoomSeats(slots.length, layout) ||
+                slots.length === getRoomSeatCount(layout) + 1,
             'Неверное число мест в комнате.'
         );
         return {
             slots,
             plan: planSeats({
                 slots,
-                playerIds: [match.players[0].osuId, match.players[1].osuId],
+                playerIds: match.players.map((player) => player.osuId),
                 refereeId,
                 userIds,
                 refereeIds,
@@ -1453,12 +1537,39 @@ class LiveLazerSession {
         );
     }
 
+    private hasAbsentLockedSpectatorSlot(
+        match: TransportMatch,
+        evidence: RoomEvidence
+    ) {
+        if (
+            evidence.state.locked !== true ||
+            evidence.state.name !== 'Open' ||
+            evidence.users.some(
+                (user) => user.status === 'playing' || user.status === 'ready'
+            )
+        )
+            return false;
+        return (
+            evidence.state.slots
+                ?.slice(spectatorSlotOffset(roomSeatLayout(match)))
+                .some(
+                    (id) =>
+                        id !== null &&
+                        !evidence.users.some((user) => user.userId === id)
+                ) ?? false
+        );
+    }
+
     private async moveSeats(match: TransportMatch) {
         const roomId = match.roomId;
         ensure(roomId !== null, 'Нет состояния комнаты для рассадки.');
         await this.prepareMatchSpectators(match, roomId);
         try {
             let evidence = await this.readEvidence(roomId);
+            if (this.hasAbsentLockedSpectatorSlot(match, evidence)) {
+                await this.unlockSeats(roomId);
+                evidence = await this.readEvidence(roomId);
+            }
             for (let step = 0; step < SEAT_STEP_LIMIT; step++) {
                 const { slots, plan } = this.seatPlan(match, evidence);
                 if (evidence.state.locked !== true) {
@@ -1770,6 +1881,7 @@ class LiveLazerSession {
     private async create(match: TransportMatch) {
         const map = match.pool.maps.find((candidate) => !candidate.tb);
         ensure(map !== undefined, 'В пуле нет карты для создания комнаты.');
+        const layout = roomSeatLayout(match);
         const request = z
             .object({
                 ruleset_id: z.number().int().nonnegative(),
@@ -1778,14 +1890,14 @@ class LiveLazerSession {
                 max_participants: z
                     .number()
                     .int()
-                    .min(MIN_ROOM_SEATS)
+                    .min(minRoomSeats(layout))
                     .max(MAX_ROOM_SEATS)
             })
             .parse({
                 ruleset_id: RULESET_BY_MODE[match.mode],
                 beatmap_id: map.beatmapId,
                 name: match.roomName,
-                max_participants: getRoomSeatCount(match)
+                max_participants: getRoomSeatCount(layout)
             });
         const generation = this.hub.generation;
         const room = parseRoom(await this.invoke('MakeRoom', request), {
@@ -1828,7 +1940,7 @@ class LiveLazerSession {
             evidence.state.name === 'Open',
             'Состояние комнаты не подтверждено для настройки.'
         );
-        const capacity = getRoomSeatCount(match);
+        const capacity = getRoomSeatCount(roomSeatLayout(match));
         const isConfigured = (current: RoomEvidence) =>
             (current.state.type === 'head_to_head' ||
                 this.rooms.get(roomId)?.type === 'head_to_head') &&
@@ -1873,8 +1985,9 @@ class LiveLazerSession {
             (user) =>
                 user.userId !== refereeId && !contestantIds.has(user.userId)
         );
+        const layout = roomSeatLayout(match);
         const legalGuests = guests.every((guest) =>
-            isGuestSeat(guest, { slots, layout: match })
+            isGuestSeat(guest, { slots, layout })
         );
         if (match.allowedStreamerOsuIds !== undefined && !legalGuests)
             throw new StartNotSentError('Ожидаем подтверждение мест зрителей.');
@@ -1882,10 +1995,11 @@ class LiveLazerSession {
             refereeId !== undefined &&
                 evidence.state.locked === true &&
                 slots !== undefined &&
-                hasExpectedRoomSeats(slots.length, match) &&
-                slots[0] === match.players[0].osuId &&
-                slots[1] === match.players[1].osuId &&
-                slots[2] === refereeId &&
+                hasExpectedRoomSeats(slots.length, layout) &&
+                match.players.every(
+                    (player, index) => slots[index] === player.osuId
+                ) &&
+                slots[match.players.length] === refereeId &&
                 evidence.users.some(
                     ({ role, userId }) =>
                         role === 'referee' && userId === refereeId
@@ -1895,14 +2009,23 @@ class LiveLazerSession {
         const contestants = evidence.users.filter(
             (user) => user.role === 'player' && contestantIds.has(user.userId)
         );
+        const presentUserIds = new Set(
+            evidence.users.map(({ userId }) => userId)
+        );
         const guestIds = new Set(guests.map(({ userId }) => userId));
         const guestSlots = slots
-            .slice(spectatorSlotOffset({}))
+            .slice(spectatorSlotOffset({ playerCount: match.players.length }))
             .filter((id) => id !== null);
+        const isAllowedAbsentSlot = (id: number) =>
+            !presentUserIds.has(id) &&
+            ((match.allowedStreamerOsuIds?.includes(id) ?? false) ||
+                id === match.externalRoomOwnerOsuId);
         ensure(
             guests.length === guestIds.size &&
-                guestIds.size === guestSlots.length &&
-                guestSlots.every((id) => guestIds.has(id)) &&
+                [...guestIds].every((id) => guestSlots.includes(id)) &&
+                guestSlots.every(
+                    (id) => guestIds.has(id) || isAllowedAbsentSlot(id)
+                ) &&
                 legalGuests,
             'В комнате есть пользователь вне разрешённых мест.'
         );
@@ -1943,18 +2066,28 @@ class LiveLazerSession {
             'Комната уже запущена или закрыта.'
         );
         const contestants = this.validateStartRoster(match, evidence);
+        const activeIds =
+            match.activePlayerOsuIds ??
+            match.players.map((player) => player.osuId);
+        const activeIdSet = new Set(activeIds);
+        const activeContestants = contestants.filter((user) =>
+            activeIdSet.has(user.userId)
+        );
+        const inactiveContestants = contestants.filter(
+            (user) => !activeIdSet.has(user.userId)
+        );
         if (
-            contestants.length !== 2 ||
-            !match.players.every((player) =>
-                contestants.some(
-                    (user) =>
-                        user.userId === player.osuId && user.status === 'ready'
+            inactiveContestants.length > 0 ||
+            activeContestants.length !== activeIdSet.size ||
+            !activeIds.every((osuId) =>
+                activeContestants.some(
+                    (user) => user.userId === osuId && user.status === 'ready'
                 )
             )
         )
             throw new StartNotSentError();
         if (
-            contestants.some(
+            activeContestants.some(
                 (user) =>
                     readPlayerReadiness({ mode: match.mode, map, user }) !==
                     'ready'
@@ -2183,6 +2316,115 @@ class LiveLazerSession {
         return this.cancellationEvidence(match);
     }
 
+    private assertRemakeRoom(
+        roomId: number,
+        match?: Pick<TransportMatch, 'externalRoomOwnerOsuId' | 'roomName'>
+    ): RoomEvidence {
+        const current = this.peekSnapshot(roomId);
+        ensure(
+            current !== undefined && this.currentEvidence(current),
+            'Room evidence is no longer current for remake.'
+        );
+        if (match !== undefined) {
+            this.assertExternalRoom({ match, evidence: current });
+            ensure(
+                current.name === match.roomName &&
+                    current.users.some(
+                        ({ role, userId }) =>
+                            role === 'referee' && userId === this.selfOsuId
+                    ),
+                'Комната больше не соответствует матчу.'
+            );
+        }
+        return current;
+    }
+
+    private async stopCountdownForRemake(
+        roomId: number,
+        match?: Pick<TransportMatch, 'externalRoomOwnerOsuId' | 'roomName'>
+    ): Promise<void> {
+        try {
+            await this.hub.invokeGuarded(
+                { method: 'StopMatchCountdown', arguments_: [roomId] },
+                () => {
+                    this.assertRemakeRoom(roomId, match);
+                }
+            );
+        } catch (error) {
+            if (
+                !(error instanceof Error) ||
+                !error.message.includes(
+                    'RefereeHubException: Error 8: No active match start countdown.'
+                )
+            )
+                throw error;
+        }
+    }
+
+    private abortForRemake = async (
+        roomId: number,
+        match?: Pick<TransportMatch, 'externalRoomOwnerOsuId' | 'roomName'>
+    ): Promise<RoomEvidence> => {
+        let evidence = await this.readEvidence(roomId);
+        this.assertRemakeRoom(roomId, match);
+        if (
+            evidence.state.name === 'Open' ||
+            evidence.state.name === 'Unknown'
+        ) {
+            await this.stopCountdownForRemake(roomId, match);
+        }
+        const history = await this.options.rest.history(roomId);
+        evidence = await this.readEvidence(roomId);
+        const playing =
+            evidence.state.name === 'WaitingForLoad' ||
+            evidence.state.name === 'Playing' ||
+            history.room.status === 'playing' ||
+            evidence.users.some(({ status }) => status === 'playing');
+        if (playing) {
+            let aborted = true;
+            try {
+                await this.hub.invokeGuarded(
+                    { method: 'AbortMatch', arguments_: [roomId] },
+                    () => {
+                        const current = this.assertRemakeRoom(roomId, match);
+                        if (
+                            current.state.name === 'Open' &&
+                            !current.users.some(
+                                ({ status }) => status === 'playing'
+                            )
+                        ) {
+                            throw new StartNotSentError();
+                        }
+                    }
+                );
+            } catch (error) {
+                if (error instanceof StartNotSentError) aborted = false;
+                else throw error;
+            }
+            evidence = aborted
+                ? await this.waitForEvidence({
+                      roomId,
+                      predicate: (current) =>
+                          current.state.name === 'Open' &&
+                          !current.users.some(
+                              ({ status }) => status === 'playing'
+                          ),
+                      message:
+                          'Сервер не подтвердил остановку карты для переигровки.'
+                  })
+                : await this.readEvidence(roomId);
+        }
+        if (evidence.state.name !== 'Open') {
+            const confirmed = await this.confirmOpen(evidence);
+            ensure(
+                confirmed !== undefined && confirmed.state.name === 'Open',
+                'Комната не вернулась в состояние Open для переигровки.'
+            );
+            return confirmed;
+        }
+        return evidence;
+    };
+
     private async cancelStart(
         match: TransportMatch,
         cancellation: StartCancellation
@@ -2341,13 +2583,41 @@ class LiveLazerSession {
                 : { type: 'kick', osuId };
         }
         deadlines.set(osuId, 0);
-        if (isGuestSeat(user, { slots, layout: match }))
-            return { type: 'unchanged' };
+        const layout = roomSeatLayout(match);
+        if (isGuestSeat(user, { slots, layout })) return { type: 'unchanged' };
         if (!slots.includes(osuId)) return { type: 'waiting' };
-        const slot = slots.indexOf(null, spectatorSlotOffset(match));
+        const slot = slots.indexOf(null, spectatorSlotOffset(layout));
         return slot === -1
             ? { type: 'kick', osuId }
             : { type: 'move', osuId, slot };
+    }
+
+    private hasDisallowedAbsentSpectatorSlot({
+        match,
+        room,
+        presentIds
+    }: {
+        match: MatchSpectatorSync;
+        room: RoomEvidence;
+        presentIds: ReadonlySet<number>;
+    }) {
+        return (
+            room.state.locked === true &&
+            (room.state.slots
+                ?.slice(
+                    spectatorSlotOffset({
+                        playerCount: match.playerIds.length
+                    })
+                )
+                .some(
+                    (id) =>
+                        id !== null &&
+                        !presentIds.has(id) &&
+                        id !== match.externalRoomOwnerOsuId &&
+                        !match.allowedStreamerOsuIds.includes(id)
+                ) ??
+                false)
+        );
     }
 
     private spectatorAdjustment({
@@ -2361,6 +2631,10 @@ class LiveLazerSession {
     }): SpectatorAdjustment {
         const slots = room.state.slots;
         if (!slots) return { type: 'waiting' };
+        const presentIds = new Set(room.users.map(({ userId }) => userId));
+        for (const osuId of deadlines.keys()) {
+            if (!presentIds.has(osuId)) deadlines.delete(osuId);
+        }
         const guests = room.users.filter(
             ({ userId }) =>
                 userId !== this.selfOsuId &&
@@ -2378,8 +2652,80 @@ class LiveLazerSession {
             if (next.type === 'kick' || next.type === 'move') return next;
             waiting ||= next.type === 'waiting';
         }
+        if (
+            !waiting &&
+            this.hasDisallowedAbsentSpectatorSlot({ match, room, presentIds })
+        ) {
+            if (
+                room.state.name !== 'Open' ||
+                this.hasPendingStart(room.id) ||
+                room.users.some(({ status }) => status === 'playing')
+            )
+                return { type: 'waiting' };
+            return { type: 'clear-absent-slots' };
+        }
         return { type: waiting ? 'waiting' : 'unchanged' };
     }
+
+    private clearAbsentSpectatorSlots = async (
+        match: MatchSpectatorSync,
+        deadlines: Map<number, number>
+    ): Promise<'waiting' | 'updated'> => {
+        const { roomId } = match;
+        try {
+            await this.hub.invokeGuarded(
+                {
+                    method: 'SetLockState',
+                    arguments_: [roomId, { locked: false }],
+                    prepare: match.beforeDispatch
+                },
+                () => {
+                    const current = this.peekSnapshot(roomId);
+                    if (
+                        current?.state.name !== 'Open' ||
+                        this.hasPendingStart(roomId)
+                    )
+                        throw new StartNotSentError();
+                    this.assertSpectatorRoom(match, current);
+                    const next = this.spectatorAdjustment({
+                        match,
+                        room: current,
+                        deadlines
+                    });
+                    if (next.type !== 'clear-absent-slots')
+                        throw new StartNotSentError();
+                }
+            );
+        } catch (error) {
+            if (error instanceof StartNotSentError) return 'waiting';
+            throw error;
+        }
+        let primaryError: unknown;
+        try {
+            await this.waitForEvidence({
+                roomId,
+                predicate: (current) => current.state.locked === false,
+                message:
+                    'Сервер не подтвердил разблокировку мест для очистки слотов зрителей.'
+            });
+        } catch (error) {
+            primaryError = error;
+        }
+        try {
+            await this.invoke('SetLockState', roomId, { locked: true });
+            await this.waitForEvidence({
+                roomId,
+                predicate: (current) => current.state.locked === true,
+                message:
+                    'Сервер не подтвердил повторную блокировку мест после очистки слотов зрителей.'
+            });
+        } catch (relockError) {
+            if (primaryError !== undefined) throw primaryError;
+            throw relockError;
+        }
+        if (primaryError !== undefined) throw primaryError;
+        return 'updated';
+    };
 
     private adjustMatchSpectators = async (
         match: MatchSpectatorSync
@@ -2391,6 +2737,8 @@ class LiveLazerSession {
             this.spectatorGrace.get(roomId) ?? new Map<number, number>();
         this.spectatorGrace.set(roomId, deadlines);
         const adjustment = this.spectatorAdjustment({ match, room, deadlines });
+        if (adjustment.type === 'clear-absent-slots')
+            return this.clearAbsentSpectatorSlots(match, deadlines);
         if (adjustment.type !== 'kick' && adjustment.type !== 'move')
             return adjustment.type;
         if (room.state.name !== 'Open') return 'waiting';
@@ -2438,7 +2786,8 @@ class LiveLazerSession {
             predicate: (current) =>
                 adjustment.type === 'kick'
                     ? !current.users.some(({ userId }) => userId === osuId) &&
-                      !current.state.slots?.includes(osuId)
+                      (current.state.locked === true ||
+                          !current.state.slots?.includes(osuId))
                     : current.state.slots?.[adjustment.slot] === osuId,
             message: 'Сервер не подтвердил исправление мест для зрителей.'
         });
@@ -2465,10 +2814,7 @@ class LiveLazerSession {
             ...match,
             matchId: match.id,
             roomId,
-            playerIds: [
-                match.players[0].osuId,
-                match.players[1].osuId
-            ] as const,
+            playerIds: match.players.map((player) => player.osuId),
             allowedStreamerOsuIds: match.allowedStreamerOsuIds
         };
         for (let step = 0; step < MAX_ROOM_SEATS; step++) {
@@ -2486,11 +2832,15 @@ class LiveLazerSession {
         this.assertSpectatorRoom(target, room);
         const slots = room.state.slots;
         if (!slots) return;
-        const capacity = getRoomSeatCount(target);
+        const layout = roomSeatLayout(target);
+        const capacity = getRoomSeatCount(layout);
+        const spectatorSlots = slots.slice(spectatorSlotOffset(layout));
+        const hasSeat = spectatorSlots.some(
+            (slot) => slot === null || slot === target.osuId
+        );
         if (
             slots.length >= capacity ||
-            (!this.canChangeRoomSeats(room, slots.length) &&
-                slots.includes(null, spectatorSlotOffset(target)))
+            (!this.canChangeRoomSeats(room, slots.length) && hasSeat)
         )
             return;
         await this.changeRoomSeats({
@@ -2514,6 +2864,7 @@ class LiveLazerSession {
         { needOpenSeat = true }: { needOpenSeat?: boolean } = {}
     ) {
         const { matchId, roomId, osuId, playerIds, ...layout } = target;
+        const seatLayout = { ...layout, playerCount: playerIds.length };
         const room = this.peekSnapshot(roomId);
         ensure(
             room &&
@@ -2527,8 +2878,10 @@ class LiveLazerSession {
         if (needOpenSeat)
             ensure(
                 slots &&
-                    hasExpectedRoomSeats(slots.length, layout) &&
-                    slots.slice(spectatorSlotOffset(layout)).includes(null),
+                    hasExpectedRoomSeats(slots.length, seatLayout) &&
+                    slots
+                        .slice(spectatorSlotOffset(seatLayout))
+                        .some((slot) => slot === null || slot === osuId),
                 'В лобби нет свободного места для стримера.'
             );
         ensure(
@@ -2538,12 +2891,12 @@ class LiveLazerSession {
         const contestants = this.validateStartRoster(
             {
                 ...layout,
-                players: [{ osuId: playerIds[0] }, { osuId: playerIds[1] }]
+                players: playerIds.map((id) => ({ osuId: id }))
             },
             room
         );
         ensure(
-            contestants.length === 2,
+            contestants.length === playerIds.length,
             'Текущий игровой состав комнаты не подтверждён.'
         );
         if (room.state.name === 'Open') return;
@@ -2629,6 +2982,7 @@ class LiveLazerSession {
             refereeOsuId: this.refereeOsuId,
             refereeUsername: this.selfUsername,
             connect: () => this.connect(),
+            reconnectAfterTokenChange: () => this.reconnectAfterTokenChange(),
             maintain: () => this.maintain(),
             disconnect: () => this.disconnect(),
             listRooms: this.listRooms,
@@ -2641,6 +2995,7 @@ class LiveLazerSession {
                 match: TransportMatch,
                 cancellation: StartCancellation
             ) => this.cancelStart(match, cancellation),
+            abortForRemake: this.abortForRemake,
             close: (
                 roomId: number,
                 match?: Pick<
@@ -2660,6 +3015,8 @@ class LiveLazerSession {
             confirmExternalRoomOpen: this.confirmExternalRoomOpen,
             peekSnapshot: this.peekSnapshot,
             currentEvidence: this.currentEvidence,
+            currentGeneration: this.currentGeneration,
+            isSpectatorSyncPending: this.isSpectatorSyncPending,
             verifiedForeignRoomIds: this.verifiedForeignRoomIds,
             currentInventory: this.currentInventory,
             inventoryObservedAt: this.inventoryObservedAt,

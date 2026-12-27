@@ -59,6 +59,7 @@ export interface RuntimeDiagnostic extends Partial<DiagnosticFailure> {
         | 'osu.oauth.refresh.started'
         | 'osu.oauth.refresh.succeeded'
         | 'osu.oauth.refresh.failed'
+        | 'osu.oauth.token.replaced'
         | 'lazer.hub.start.requested'
         | 'lazer.hub.start.succeeded'
         | 'lazer.hub.start.failed'
