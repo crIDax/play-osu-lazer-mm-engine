@@ -143,9 +143,9 @@ describe('LiveLazer concurrent room cap', () => {
         await expect(live.create(createMatch(99))).rejects.toThrow(
             /Concurrent owned room cap reached \(max 4\)/
         );
-        await expect(
-            live.makeRoom({ name: 'bypass-attempt' })
-        ).rejects.toThrow(/Concurrent owned room cap reached \(max 4\)/);
+        await expect(live.makeRoom({ name: 'bypass-attempt' })).rejects.toThrow(
+            /Concurrent owned room cap reached \(max 4\)/
+        );
 
         await live.close(roomIds[0]!);
         const [firstConcurrent, secondConcurrent] = await Promise.allSettled([
