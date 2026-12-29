@@ -311,4 +311,70 @@ describe('4-player FFA seat planning', () => {
             )
         ).toBe(false);
     });
+
+    it('keeps non-active tiebreaker players in spectator slots instead of moving them back to player slots', () => {
+        const slots: (number | null)[] = [12, 11, null, null, 99, 13];
+        const target = planSeats({
+            slots,
+            playerIds: [11, 12, 13, 14],
+            spectatingPlayerIds: [13],
+            refereeId: 99,
+            userIds: [11, 12, 13, 99],
+            refereeIds: [99]
+        }).target;
+        expect(target).toEqual([11, 12, null, null, 99, 13]);
+        const result = convergeSeats([...slots], target);
+        expect(result.slots).toEqual([11, 12, null, null, 99, 13]);
+    });
+
+    it('seats two spectating non-TB players and preserves an absent locked player slot in 7-slot FFA', () => {
+        const twoSpecs = planSeats({
+            slots: [12, 11, 13, 14, 99, null, null],
+            playerIds: [11, 12, 13, 14],
+            spectatingPlayerIds: [13, 14],
+            streamerSeats: 2,
+            refereeId: 99,
+            userIds: [11, 12, 13, 14, 99],
+            refereeIds: [99]
+        }).target;
+        expect(twoSpecs).toEqual([11, 12, null, null, 99, 13, 14]);
+        expect(
+            convergeSeats([12, 11, 13, 14, 99, null, null], twoSpecs).slots
+        ).toEqual([11, 12, null, null, 99, 13, 14]);
+
+        const absentLocked = planSeats({
+            slots: [11, 12, null, 14, 99, 13, null],
+            playerIds: [11, 12, 13, 14],
+            spectatingPlayerIds: [13],
+            streamerSeats: 2,
+            refereeId: 99,
+            userIds: [11, 12, 13, 99],
+            refereeIds: [99]
+        }).target;
+        expect(absentLocked).toEqual([11, 12, null, 14, 99, 13, null]);
+        expect(
+            convergeSeats([11, 12, null, 14, 99, 13, null], absentLocked).slots
+        ).toEqual([11, 12, null, 14, 99, 13, null]);
+    });
+
+    it('preserves an absent external room owner already seated in locked slot 3', () => {
+        const slots: (number | null)[] = [11, 12, 99, 60, null];
+        const target = planSeats({
+            slots,
+            playerIds: [11, 12],
+            refereeId: 99,
+            userIds: [11, 12, 99],
+            refereeIds: [99],
+            externalRoomOwnerOsuId: 60,
+            streamerSeats: 1
+        }).target;
+        expect(target).toEqual([11, 12, 99, 60, null]);
+        expect(convergeSeats([...slots], target).slots).toEqual([
+            11,
+            12,
+            99,
+            60,
+            null
+        ]);
+    });
 });

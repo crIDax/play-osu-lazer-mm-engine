@@ -77,16 +77,26 @@ export const ROC_FFA_READY_TIMEOUT_POLICIES = ['pause_for_referee'] as const;
 export type RocFfaReadyTimeoutPolicy =
     (typeof ROC_FFA_READY_TIMEOUT_POLICIES)[number];
 
+const rocFfaRecordedAttemptSchema = z.strictObject({
+    playlistId: z.int().positive(),
+    mapCode: mapCodeSchema
+});
+
 export const rocFfaAutoRefereeStateSchema = z.strictObject({
     phase: z.enum(ROC_FFA_AUTO_REFEREE_PHASES),
     roomName: z.string().min(1),
+    setupCompleted: z.boolean().optional(),
     playlistId: z.int().positive().nullable(),
     appliedMapCode: mapCodeSchema.nullable(),
+    recordedAttempts: z.array(rocFfaRecordedAttemptSchema).optional(),
     voidedPlaylistIds: z.array(z.int().positive()),
     invitedOsuIds: z.array(osuIdSchema),
     readyTimeoutPolicy: z.enum(ROC_FFA_READY_TIMEOUT_POLICIES),
     pausedReason: z.string().nullable(),
     pausedByOsuId: osuIdSchema.nullable(),
+    resumePhase: z.enum(ROC_FFA_AUTO_REFEREE_PHASES).nullable().optional(),
+    resultPendingSinceMs: z.int().nonnegative().nullable().optional(),
+    resultLastCheckedMs: z.int().nonnegative().nullable().optional(),
     lastChatMessageId: z.int().nonnegative(),
     lastAnnouncedKey: z.string().nullable()
 });

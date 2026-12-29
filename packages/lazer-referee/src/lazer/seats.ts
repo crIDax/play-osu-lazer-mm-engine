@@ -99,6 +99,7 @@ export const isGuestSeat = (
 export type SeatPlanInput = RoomLayout & {
     slots: readonly (number | null)[];
     playerIds: readonly number[];
+    spectatingPlayerIds?: readonly number[];
     refereeId: number;
     userIds: readonly number[];
     refereeIds: readonly number[];
@@ -109,9 +110,51 @@ export type SeatAction =
     | { type: 'resize'; length: number }
     | { type: 'move'; userId: number; slot: number };
 
+const buildPrimaryTargets = ({
+    slots,
+    playerIds,
+    userIds,
+    spectatingPlayers,
+    refereeId,
+    refereeIds,
+    externalRoomOwnerOsuId,
+    isExternalReferee
+}: {
+    slots: readonly (number | null)[];
+    playerIds: readonly number[];
+    userIds: readonly number[];
+    spectatingPlayers: ReadonlySet<number>;
+    refereeId: number;
+    refereeIds: readonly number[];
+    externalRoomOwnerOsuId: number | undefined;
+    isExternalReferee: boolean;
+}): (number | null)[] => {
+    const target: (number | null)[] = [
+        ...playerIds.map((id, index) => {
+            if (spectatingPlayers.has(id)) return null;
+            if (userIds.includes(id)) return id;
+            // Preserve an absent player already holding their own locked seat so
+            // nextSeatAction does not try to MoveUser an absent player or fail.
+            return slots[index] === id ? id : null;
+        }),
+        refereeId
+    ];
+    if (isExternalReferee && externalRoomOwnerOsuId !== undefined) {
+        const ownerSlot = playerIds.length + 1;
+        target.push(
+            refereeIds.includes(externalRoomOwnerOsuId) ||
+                slots[ownerSlot] === externalRoomOwnerOsuId
+                ? externalRoomOwnerOsuId
+                : null
+        );
+    }
+    return target;
+};
+
 export const planSeats = ({
     slots,
     playerIds,
+    spectatingPlayerIds,
     refereeId,
     userIds,
     refereeIds,
@@ -147,21 +190,22 @@ export const planSeats = ({
     );
     const occupants = new Set(slots.filter((id): id is number => id !== null));
     const players = new Set(playerIds);
+    const spectatingPlayers = new Set(spectatingPlayerIds);
     const isExternalReferee =
         externalRoomOwnerOsuId !== undefined &&
         (streamerSeats !== undefined ||
             allowedStreamerOsuIds !== undefined ||
             occupants.has(externalRoomOwnerOsuId));
-    const target: (number | null)[] = [
-        ...playerIds.map((id) => (userIds.includes(id) ? id : null)),
-        refereeId
-    ];
-    if (isExternalReferee)
-        target.push(
-            refereeIds.includes(externalRoomOwnerOsuId)
-                ? externalRoomOwnerOsuId
-                : null
-        );
+    const target = buildPrimaryTargets({
+        slots,
+        playerIds,
+        userIds,
+        spectatingPlayers,
+        refereeId,
+        refereeIds,
+        externalRoomOwnerOsuId,
+        isExternalReferee
+    });
     const allowedStreamers = new Set(allowedStreamerOsuIds);
     const isAllowedAbsentGuest = (id: number) =>
         !userIds.includes(id) &&
@@ -169,7 +213,7 @@ export const planSeats = ({
             (isExternalReferee && id === externalRoomOwnerOsuId));
     const spectators = userIds.filter(
         (id) =>
-            !players.has(id) &&
+            (!players.has(id) || spectatingPlayers.has(id)) &&
             id !== refereeId &&
             id !== externalRoomOwnerOsuId
     );

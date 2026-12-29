@@ -1,7 +1,7 @@
 // Reproducible zero-config local dry-run of @lazer-mm/lazer-referee.
 // Demonstrates:
 //   A) 1v1 lobby lifecycle + !panic parser + 30s anti-spam cooldown
-//   B) 4-player FFA 6-slot room lifecycle + snake draft + DNF handling
+//   B) 4-player FFA 7-slot room lifecycle + snake draft + DNF handling
 //   C) Read-only qualifier playlist reader (no mutations)
 //   D) Per-sender outbound message rate limiter (10 msg / 5s + stale skip)
 //   E) Concurrent owned room cap (default max 4 rooms)
@@ -19,6 +19,7 @@ import {
     createOsuMessageLimiter,
     createOsuMultiplayerReader,
     createPanicCooldownGuard,
+    getRoomSeatCount,
     minRoomSeats,
     parseLobbyChatCommand,
     planPlaylist,
@@ -28,6 +29,7 @@ import {
 const PLAYER_A_OSU_ID = 1001;
 const PLAYER_B_OSU_ID = 1002;
 const PLAYER_C_OSU_ID = 1003;
+const FFA_SPECTATOR_SEATS = 2;
 const PLAYER_D_OSU_ID = 1004;
 const REFEREE_OSU_ID = 9999;
 const FFA_MAP_COUNT = 8;
@@ -160,12 +162,14 @@ const run4PlayerFfaDryRun = async () => {
         mapCode: pickCommand.code
     });
 
-    const seatCount = minRoomSeats({ playerCount: ffaPlayers.length });
-    const spectatorOffset = spectatorSlotOffset({
-        playerCount: ffaPlayers.length
-    });
+    const ffaLayout = {
+        playerCount: ffaPlayers.length,
+        streamerSeats: FFA_SPECTATOR_SEATS
+    };
+    const seatCount = getRoomSeatCount(ffaLayout);
+    const spectatorOffset = spectatorSlotOffset(ffaLayout);
     log(
-        `1. Planned ${String(seatCount)}-slot FFA room (4 players in slots 0..3, referee in slot 4, spectator/guest at slot ${String(spectatorOffset)}).`
+        `1. Planned ${String(seatCount)}-slot FFA room (4 players in slots 0..3, referee in slot 4, ${String(FFA_SPECTATOR_SEATS)} spectator/guest slots starting at slot ${String(spectatorOffset)}).`
     );
 
     const transport = createFakeLazer();
@@ -176,6 +180,7 @@ const run4PlayerFfaDryRun = async () => {
             osuId,
             name: `FfaPlayer${String(index + 1)}`
         })),
+        streamerSeats: FFA_SPECTATOR_SEATS,
         pool,
         roomId: null,
         current: 'NM1',

@@ -13,7 +13,7 @@ This repository contains the open-source **osu!lazer referee bot transport packa
 
 ## What This Package Does
 
-- **Official osu!lazer Referee Transport (1v1 & 4-Player FFA):** Creates locked `head_to_head` multiplayer rooms (`4` slots for 1v1, `6` slots for 4-player FFA: players + referee + spectator/guest slot), manages seat reservations, sets playlist items and lazer mods (including FreeMod tiebreakers with subset `activePlayerOsuIds`), tracks live `Ready` state, reads server-authoritative scores, and closes finished rooms.
+- **Official osu!lazer Referee Transport (1v1 & 4-Player FFA):** Creates locked `head_to_head` multiplayer rooms (`4` slots for 1v1, `7` slots for 4-player FFA: 4 players + referee + 2 spectator/guest slots for 2-player tiebreakers), manages seat reservations, sets playlist items and lazer mods (including FreeMod tiebreakers with subset `activePlayerOsuIds`), tracks live `Ready` state, reads server-authoritative scores, and closes finished rooms.
 - **Transport-Enforced Rate Limits & Room Cap:**
   - [`outbound-message-limiter.ts`](packages/lazer-referee/src/lazer/outbound-message-limiter.ts) enforces a per-sender sliding window of `10 messages / 5 seconds` with priority queuing (`prompt > status > reminder > pm`), `429 Retry-After` backoff, and stale-message cancellation (`isFresh`).
   - [`live-lazer.ts`](packages/lazer-referee/src/lazer/live-lazer.ts) enforces a hard transport cap of **at most `4` concurrent owned multiplayer rooms** (`DEFAULT_MAX_CONCURRENT_ROOMS = 4`).
@@ -47,7 +47,7 @@ flowchart LR
 
 ```mermaid
 flowchart LR
-    S[Referee Starts FFA Lobby] --> R[Create 6-Slot Room & Invite 4 Players]
+    S[Referee Starts FFA Lobby] --> R[Create 7-Slot Room & Invite 4 Players]
     R --> PK[Snake Draft Pick · Chat or Console]
     PK --> RD[Apply Map & Wait Ready]
     RD --> PL[Start & Read Authoritative Scores]

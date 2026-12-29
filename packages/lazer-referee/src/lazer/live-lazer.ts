@@ -96,6 +96,7 @@ type SpectatorRoom = Pick<
 >;
 type SeatedMatch = SpectatorRoom & {
     players: readonly { osuId: number }[];
+    activePlayerOsuIds?: readonly number[];
 };
 type MatchSpectatorRoom = SpectatorRoom & {
     matchId: string;
@@ -222,11 +223,11 @@ const activeStartPlayers = ({
     const culprit = evidence.users.find(
         ({ userId }) => userId === cancellation.culpritOsuId
     );
-    const others = match.players
-        .filter(({ osuId }) => osuId !== cancellation.culpritOsuId)
-        .map(({ osuId }) =>
-            evidence.users.find(({ userId }) => userId === osuId)
-        );
+    const participantIds =
+        match.activePlayerOsuIds ?? match.players.map(({ osuId }) => osuId);
+    const others = participantIds
+        .filter((osuId) => osuId !== cancellation.culpritOsuId)
+        .map((osuId) => evidence.users.find(({ userId }) => userId === osuId));
     const culpritNotPlaying =
         culprit === undefined ||
         culprit.status === 'idle' ||
@@ -1450,11 +1451,25 @@ class LiveLazerSession {
                 slots.length === getRoomSeatCount(layout) + 1,
             'Неверное число мест в комнате.'
         );
+        const activeIds = new Set(
+            match.activePlayerOsuIds ??
+                match.players.map((player) => player.osuId)
+        );
+        const spectatingPlayerIds = users
+            .filter(
+                (user) =>
+                    !activeIds.has(user.userId) &&
+                    user.role === 'spectator' &&
+                    user.status === 'spectating' &&
+                    match.players.some((player) => player.osuId === user.userId)
+            )
+            .map((user) => user.userId);
         return {
             slots,
             plan: planSeats({
                 slots,
                 playerIds: match.players.map((player) => player.osuId),
+                spectatingPlayerIds,
                 refereeId,
                 userIds,
                 refereeIds,
@@ -1548,27 +1563,59 @@ class LiveLazerSession {
         );
     }
 
-    private hasAbsentLockedSpectatorSlot(
-        match: TransportMatch,
-        evidence: RoomEvidence
-    ) {
+    private hasAbsentLockedSlot(match: TransportMatch, evidence: RoomEvidence) {
         if (
             evidence.state.locked !== true ||
             evidence.state.name !== 'Open' ||
-            evidence.users.some(
-                (user) => user.status === 'playing' || user.status === 'ready'
-            )
+            evidence.users.some((user) => user.status === 'playing')
         )
             return false;
-        return (
-            evidence.state.slots
-                ?.slice(spectatorSlotOffset(roomSeatLayout(match)))
-                .some(
-                    (id) =>
-                        id !== null &&
-                        !evidence.users.some((user) => user.userId === id)
-                ) ?? false
-        );
+        const slots = evidence.state.slots;
+        if (!slots) return false;
+        const presentIds = new Set(evidence.users.map((user) => user.userId));
+        const hasMisplacedAbsentPlayer = slots
+            .slice(0, match.players.length)
+            .some(
+                (id, index) =>
+                    id !== null &&
+                    !presentIds.has(id) &&
+                    match.players[index]?.osuId !== id
+            );
+        if (hasMisplacedAbsentPlayer) return true;
+        const botRefereeSlot = slots[match.players.length] ?? null;
+        if (
+            botRefereeSlot !== null &&
+            !presentIds.has(botRefereeSlot) &&
+            botRefereeSlot !== this.refereeOsuId
+        )
+            return true;
+        const layout = roomSeatLayout(match);
+        const specOffset = spectatorSlotOffset(layout);
+        if (specOffset > match.players.length + 1) {
+            const externalOwnerSlot = slots[match.players.length + 1] ?? null;
+            if (
+                externalOwnerSlot !== null &&
+                !presentIds.has(externalOwnerSlot) &&
+                externalOwnerSlot !== match.externalRoomOwnerOsuId
+            )
+                return true;
+        }
+        const spectatorSlots = slots.slice(specOffset);
+        const isAllowedAbsentGuest = (id: number) =>
+            (match.allowedStreamerOsuIds?.includes(id) ?? false) ||
+            id === match.externalRoomOwnerOsuId;
+        if (
+            spectatorSlots.some(
+                (id) =>
+                    id !== null &&
+                    !presentIds.has(id) &&
+                    !isAllowedAbsentGuest(id)
+            )
+        )
+            return true;
+        if (evidence.users.some((user) => user.status === 'ready'))
+            return false;
+        return spectatorSlots.some((id) => id !== null && !presentIds.has(id));
     }
 
     private async moveSeats(match: TransportMatch) {
@@ -1577,7 +1624,7 @@ class LiveLazerSession {
         await this.prepareMatchSpectators(match, roomId);
         try {
             let evidence = await this.readEvidence(roomId);
-            if (this.hasAbsentLockedSpectatorSlot(match, evidence)) {
+            if (this.hasAbsentLockedSlot(match, evidence)) {
                 await this.unlockSeats(roomId);
                 evidence = await this.readEvidence(roomId);
             }
@@ -1986,7 +2033,10 @@ class LiveLazerSession {
     private async setup(match: TransportMatch) {
         const roomId = match.roomId;
         ensure(roomId !== null, 'Нет комнаты для настройки.');
-        const evidence = await this.readEvidence(roomId);
+        let evidence = await this.readEvidence(roomId);
+        if (evidence.state.name === 'Unknown') {
+            evidence = (await this.confirmOpen(evidence)) ?? evidence;
+        }
         this.assertExternalRoom({ match, evidence });
         ensure(
             evidence.state.name === 'Open',
@@ -2033,14 +2083,34 @@ class LiveLazerSession {
         const contestantIds = new Set(
             match.players.map((player) => player.osuId)
         );
+        const activeIds = new Set(
+            match.activePlayerOsuIds ??
+                match.players.map((player) => player.osuId)
+        );
         const guests = evidence.users.filter(
             (user) =>
-                user.userId !== refereeId && !contestantIds.has(user.userId)
+                user.userId !== refereeId &&
+                (!contestantIds.has(user.userId) ||
+                    (!activeIds.has(user.userId) && user.role === 'spectator'))
         );
         const layout = roomSeatLayout(match);
-        const legalGuests = guests.every((guest) =>
-            isGuestSeat(guest, { slots, layout })
-        );
+        const legalGuests = guests.every((guest) => {
+            if (
+                contestantIds.has(guest.userId) &&
+                !activeIds.has(guest.userId)
+            ) {
+                return (
+                    guest.role === 'spectator' &&
+                    guest.status === 'spectating' &&
+                    slots !== undefined &&
+                    hasExpectedRoomSeats(slots.length, layout) &&
+                    slots
+                        .slice(spectatorSlotOffset(layout))
+                        .includes(guest.userId)
+                );
+            }
+            return isGuestSeat(guest, { slots, layout });
+        });
         if (match.allowedStreamerOsuIds !== undefined && !legalGuests)
             throw new StartNotSentError('Ожидаем подтверждение мест зрителей.');
         ensure(
@@ -2048,8 +2118,10 @@ class LiveLazerSession {
                 evidence.state.locked === true &&
                 slots !== undefined &&
                 hasExpectedRoomSeats(slots.length, layout) &&
-                match.players.every(
-                    (player, index) => slots[index] === player.osuId
+                match.players.every((player, index) =>
+                    activeIds.has(player.osuId)
+                        ? slots[index] === player.osuId
+                        : slots[index] === null || slots[index] === player.osuId
                 ) &&
                 slots[match.players.length] === refereeId &&
                 evidence.users.some(
